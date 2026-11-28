@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation'
 
 import { MessageCircleQuestionMark, Ticket } from 'lucide-react'
 
+import { joinEditionErrorMessage } from '#/utils/enrollment'
 import { getSupabase } from '#/utils/supabase/getSupabase'
 import styles from './JoinEditionForm.module.scss'
 import { Input } from '../Input/Input'
@@ -37,8 +38,7 @@ export function JoinEditionForm() {
         if (joinError) {
             setLoading(false)
 
-            if (joinError.code === 'P0002') return setError('Código de acesso inválido.')
-            return setError('Não foi possível entrar na trilha. Tente novamente.')
+            return setError(joinEditionErrorMessage(joinError.code))
         }
 
         // refetches the panel data: the trail shows up in place of the form

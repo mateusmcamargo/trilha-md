@@ -21,6 +21,9 @@ export type TrailAttempt = Pick<Tables<'attempts'>,
     'activity_id' | 'finished_at' | 'correct_count' | 'total_count'
 > & { answered: number };
 
+// activity_id null: reflection of the whole trail
+export type ReflectionRow = Pick<Tables<'reflections'>, 'activity_id' | 'rating' | 'content' | 'created_at'>;
+
 export interface MenteeRows {
     profile: Tables<'profiles'>;
     email: string;
@@ -30,6 +33,7 @@ export interface MenteeRows {
     activities: TrailActivity[]; // current edition
     attempts: TrailAttempt[];
     attendedIds: string[]; // in-person activities with presence
+    reflections: ReflectionRow[]; // current edition
     xpEntries: Pick<Tables<'xp_entries'>, 'edition_id' | 'xp'>[]; // every trail
     signedCertificates: number;
     mentors: Functions['list_mentors']['Returns'];
@@ -43,6 +47,7 @@ export interface TrailBranch {
     title: string;
     startsAt: string;
     status: EventStatus;
+    reflected: boolean; // she already rated this event
 }
 
 export interface TrailItem {
@@ -70,6 +75,7 @@ export function buildTrail(
     activities: TrailActivity[],
     attempts: TrailAttempt[],
     attendedIds: Set<string>,
+    reflectedIds: Set<string>,
 ) {
     const remotes = activities
         .filter((activity) => activity.kind === 'remota')
@@ -83,6 +89,7 @@ export function buildTrail(
             title: activity.title,
             startsAt: activity.starts_at!,
             status: eventStatus(activity.starts_at!, attendedIds.has(activity.id)),
+            reflected: reflectedIds.has(activity.id),
         }));
 
     let availableFound = false;
@@ -122,7 +129,7 @@ export function buildTrail(
 }
 
 export function buildMenteeData(rows: MenteeRows) {
-    const { profile, userStats, enrollments, activities, attempts, attendedIds, xpEntries } = rows;
+    const { profile, userStats, enrollments, activities, attempts, attendedIds, reflections, xpEntries } = rows;
 
     const currentEnrollment = enrollments.find((enrollment) => enrollment.status === 'active');
     const currentEdition = currentEnrollment?.editions ?? null;
@@ -131,6 +138,7 @@ export function buildMenteeData(rows: MenteeRows) {
         activities,
         attempts,
         new Set(attendedIds),
+        new Set(reflections.flatMap((row) => row.activity_id ?? [])),
     );
 
     // streak is set to zero only at next activity, so, we check it here
@@ -158,6 +166,9 @@ export function buildMenteeData(rows: MenteeRows) {
             : null,
         trailItems,
         trailProgress,
+        trailCompleted: trailItems.length > 0 && trailProgress === 100,
+        trailReflection: reflections.find((row) => !row.activity_id) ?? null,
+        eventReflections: reflections.filter((row) => row.activity_id),
         people: {
             mentors: rows.mentors
                 .filter((mentor) => mentor.id === currentEnrollment?.mentor_id)
@@ -237,13 +248,19 @@ export const getMenteeData = cache(async () => {
 
     const currentEnrollment = enrollments.data?.find((enrollment) => enrollment.status === 'active');
 
-    const activities = currentEnrollment
-        ? await supabase.from('activities')
-            .select('id, title, kind, position, parent_id, starts_at, ends_at, activity_items(count)')
-            .eq('edition_id', currentEnrollment.edition_id)
-        : null;
+    const [activities, reflections] = currentEnrollment
+        ? await Promise.all([
+            supabase.from('activities')
+                .select('id, title, kind, position, parent_id, starts_at, ends_at, activity_items(count)')
+                .eq('edition_id', currentEnrollment.edition_id),
+            supabase.from('reflections')
+                .select('activity_id, rating, content, created_at')
+                .eq('mentee_id', user.id).eq('edition_id', currentEnrollment.edition_id),
+        ])
+        : [null, null];
 
     if (activities?.error) throw new Error(activities.error.message);
+    if (reflections?.error) throw new Error(reflections.error.message);
 
     return buildMenteeData({
         profile: profile.data,
@@ -260,6 +277,7 @@ export const getMenteeData = cache(async () => {
             answered: attempt_answers[0]?.count ?? 0,
         })),
         attendedIds: (attendance.data ?? []).map((row) => row.activity_id),
+        reflections: reflections?.data ?? [],
         xpEntries: xpEntries.data ?? [],
         signedCertificates: certificates.count ?? 0,
         mentors: mentors.data ?? [],

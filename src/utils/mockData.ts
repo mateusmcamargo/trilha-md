@@ -158,6 +158,17 @@ const attempts: MenteeRows['attempts'] = [
 // presence in the first 3 events (the 4th was missed)
 const attendedIds = mockEvents.slice(0, 3).map((event) => event.id);
 
+// she rated the first 2 events she attended; the 3rd is still pending
+const reflections: MenteeRows['reflections'] = [
+    {
+        activity_id: mockEvents[0].id,
+        rating:      5,
+        content:     'Adorei conhecer a turma e as mentoras!',
+        created_at:  at(60, 20),
+    },
+    { activity_id: mockEvents[1].id, rating: 4, content: null, created_at: at(45, 20) },
+];
+
 const xpEntries: MenteeRows['xpEntries'] = [
     ...attempts.filter((attempt) => attempt.finished_at).map((attempt) => ({
         edition_id: editionId,
@@ -180,6 +191,7 @@ export const mockRows: MenteeRows = {
     activities:         trailActivities,
     attempts,
     attendedIds,
+    reflections,
     xpEntries,
     signedCertificates: 0,
     mentors: [
@@ -283,15 +295,14 @@ export function mockDashboardInput(menteeId: string): DashboardInput | null {
         xpEntries,
         // demo has a single trail, so the total xp is the trail's
         xpAllTrails: xpEntries.reduce((total, row) => total + row.xp, 0),
+        // one attended event rated, the other one pending
         reflections: [
-            { rating: 5, created_at: at(110, 20) },
-            { rating: 3, created_at: at(98, 21) },
-            { rating: 4, created_at: at(84, 20) },
-            { rating: 4, created_at: at(63, 22) },
-            { rating: 2, created_at: at(56, 20) },
-            { rating: 5, created_at: at(45, 21) },
-            { rating: 3, created_at: at(28, 20) },
-            { rating: 4, created_at: at(10, 20) },
+            {
+                activity_id: mockEvents[0].id,
+                rating:      5,
+                content:     'Adorei conhecer a turma e as mentoras!',
+                created_at:  at(60, 20),
+            },
         ],
         stats:             { streak_days: 9, last_active_on: todayInSaoPaulo() },
         certificateStatus: null,

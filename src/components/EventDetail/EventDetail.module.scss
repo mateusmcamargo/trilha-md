@@ -104,7 +104,7 @@ section.status {
     }
 }
 
-section.materials {
+section.reflection, section.materials {
     display: flex;
     flex-direction: column;
     gap: 1.2rem;

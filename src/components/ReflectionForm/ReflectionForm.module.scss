@@ -1,0 +1,33 @@
+div.reflection {
+    display: flex;
+    flex-direction: column;
+    gap: 1.2rem;
+
+    width: 100%;
+}
+
+div.saved {
+    display: flex;
+    flex-direction: column;
+    gap: .8rem;
+
+    padding: 1.6rem;
+
+    border: 3px solid var(--color-border-subtle);
+    border-radius: 1.2rem;
+
+    p.rating {
+        color: var(--color-text-strong);
+        font-size: 1.6rem;
+        font-weight: 800;
+    }
+
+    p.content {
+        color: var(--color-text-primary);
+        font-size: 1.5rem;
+        font-weight: 600;
+        line-height: 1.5;
+        white-space: pre-line;
+        overflow-wrap: anywhere;
+    }
+}

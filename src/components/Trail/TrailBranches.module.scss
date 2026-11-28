@@ -84,6 +84,23 @@ div.branch {
     cursor: default;
 }
 
+/* attended event still without her rating: dot on the top right corner */
+span.pending {
+    position: absolute;
+    top: -4px;
+    right: -2px;
+    z-index: 1;
+
+    width: 14px;
+    height: 14px;
+
+    border: 2px solid var(--color-surface);
+    border-radius: 50%;
+    background-color: var(--color-warning);
+
+    pointer-events: none;
+}
+
 /* below the node, out of the flow: keeps the node centered on the row */
 span.date {
     position: absolute;

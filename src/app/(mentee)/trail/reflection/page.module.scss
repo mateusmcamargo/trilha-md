@@ -1,0 +1,58 @@
+section.section {
+    display: flex;
+    flex-direction: column;
+    gap: 1.6rem;
+
+    width: 100%;
+
+    h2 {
+        color: var(--color-text-primary);
+        font-size: 2rem;
+        font-weight: 800;
+    }
+
+    h3 {
+        color: var(--color-text-primary);
+        font-size: 1.6rem;
+        font-weight: 800;
+    }
+}
+
+div.cards {
+    display: flex;
+    flex-direction: column;
+    gap: 1.2rem;
+}
+
+ul.events {
+    display: flex;
+    flex-direction: column;
+
+    li {
+        display: flex;
+        flex-direction: column;
+        gap: .4rem;
+        padding: 1.2rem 0;
+
+        color: var(--color-text-primary);
+        font-size: 1.4rem;
+        font-weight: 800;
+
+        span + span {
+            color: var(--color-text-secondary);
+            font-size: 1.2rem;
+            font-weight: 700;
+        }
+    }
+
+    li:not(:last-child) {
+        border-bottom: 1px solid var(--color-border-subtle);
+    }
+}
+
+p.empty {
+    color: var(--color-text-secondary);
+    font-size: 1.5rem;
+    font-weight: 700;
+    line-height: 1.4;
+}

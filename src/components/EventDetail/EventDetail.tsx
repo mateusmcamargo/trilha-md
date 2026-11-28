@@ -3,15 +3,19 @@ import {
 } from 'lucide-react';
 
 import QrScanner from '#/components/QrScanner/QrScanner';
-import type { EventStatus } from '#/utils/menteeData';
+import ReflectionForm from '#/components/ReflectionForm/ReflectionForm';
+import type { EventStatus, ReflectionRow } from '#/utils/menteeData';
 import type { Tables } from '#/types/database';
 import { formatEventTime } from '#/utils/dates';
 
 import styles from './EventDetail.module.scss';
 
 interface EventDetailProps {
-    event: Pick<Tables<'activities'>, 'title' | 'description' | 'starts_at' | 'ends_at' | 'location' | 'points'>;
+    event: Pick<Tables<'activities'>,
+        'id' | 'title' | 'description' | 'starts_at' | 'ends_at' | 'location' | 'points'>;
     status: EventStatus;
+    // her rating of this event, if she already sent one
+    reflection: ReflectionRow | null;
     // only filled after her presence (RLS)
     materials: (Tables<'activity_materials'> & { signedUrl: string | null })[];
 }
@@ -41,7 +45,7 @@ const statusInfo: Record<EventStatus, { icon: typeof CalendarDays; label: string
 
 const materialIcons = { pdf: FileText, link: Link2, texto: Type };
 
-export default function EventDetail({ event, status, materials }: EventDetailProps) {
+export default function EventDetail({ event, status, reflection, materials }: EventDetailProps) {
     const info = statusInfo[status];
     const StatusIcon = info.icon;
 
@@ -74,6 +78,13 @@ export default function EventDetail({ event, status, materials }: EventDetailPro
             </section>
 
             {status === 'today' && <QrScanner/>}
+
+            {status === 'attended' && (
+                <section className={styles.reflection} aria-labelledby='reflection-title'>
+                    <h3 id='reflection-title'>Sua avaliação</h3>
+                    <ReflectionForm kind='event' activityId={event.id} initial={reflection}/>
+                </section>
+            )}
 
             <section className={styles.materials} aria-labelledby='materials-title'>
                 <h3 id='materials-title'>Materiais</h3>

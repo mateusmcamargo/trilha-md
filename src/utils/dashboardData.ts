@@ -4,7 +4,7 @@ import { notFound, redirect } from 'next/navigation';
 import type { Tables } from '#/types/database';
 
 import { dayInSaoPaulo, todayInSaoPaulo, yesterdayInSaoPaulo } from './dates';
-import { buildTrail, type TrailActivity, type TrailAttempt } from './menteeData';
+import { buildTrail, type ReflectionRow, type TrailActivity, type TrailAttempt } from './menteeData';
 import { mockDashboardInput, mockOverviewRates } from './mockData';
 import { isMockMode } from './mockMode';
 import { createClient } from './supabase/server';
@@ -19,7 +19,7 @@ export interface DashboardInput {
     // remote and in-person activities of the active trail
     activities: TrailActivity[];
     attendance: Pick<Tables<'attendance'>, 'activity_id' | 'status' | 'checked_in_at'>[];
-    reflections: Pick<Tables<'reflections'>, 'rating' | 'created_at'>[];
+    reflections: ReflectionRow[];
     attempts: TrailAttempt[];
     answers: Pick<Tables<'attempt_answers'>, 'is_correct'>[];
     xpEntries: Pick<Tables<'xp_entries'>, 'xp' | 'earned_at'>[];
@@ -123,6 +123,19 @@ function buildDashboard(input: DashboardInput) {
 
     const ratings = input.reflections.map((reflection) => reflection.rating);
 
+    // newest event first
+    const eventReflections = input.reflections
+        .flatMap((reflection) => {
+            const event = events.find((activity) => activity.id === reflection.activity_id);
+            return event ? [{ ...reflection, id: event.id, title: event.title, startsAt: event.starts_at }] : [];
+        })
+        .sort((a, b) => (b.startsAt ?? '').localeCompare(a.startsAt ?? ''));
+
+    // attended events she hasn't rated yet
+    const pendingReflections = input.attendance.filter((row) => row.status === 'presente'
+        && events.some((event) => event.id === row.activity_id)
+        && !input.reflections.some((reflection) => reflection.activity_id === row.activity_id)).length;
+
     const streak = input.stats && (
         input.stats.last_active_on && input.stats.last_active_on >= yesterdayInSaoPaulo()
             ? input.stats.streak_days
@@ -163,6 +176,9 @@ function buildDashboard(input: DashboardInput) {
             average: ratings.length
                 ? Math.round((ratings.reduce((sum, rating) => sum + rating, 0) / ratings.length) * 10) / 10
                 : null,
+            events: eventReflections,
+            pending: pendingReflections,
+            trail: input.reflections.find((reflection) => !reflection.activity_id) ?? null,
         },
         progress: {
             mastered: masteredIds.size,
@@ -220,7 +236,7 @@ const loadDashboardInput = cache(async (menteeId: string): Promise<DashboardInpu
             .eq('edition_id', editionId),
         supabase.from('attendance').select('activity_id, status, checked_in_at, activities!inner(edition_id)')
             .eq('mentee_id', menteeId).eq('activities.edition_id', editionId),
-        supabase.from('reflections').select('rating, created_at')
+        supabase.from('reflections').select('activity_id, rating, content, created_at')
             .eq('mentee_id', menteeId).eq('edition_id', editionId),
         supabase.from('attempts')
             .select('activity_id, finished_at, correct_count, total_count, attempt_answers(count), activities!inner(edition_id)')
@@ -286,7 +302,12 @@ export const getMenteeTrail = cache(async (menteeId: string) => {
     return {
         mentee: { name: input.mentee.full_name },
         trail: { name: input.trailName ?? 'Sem nome', subtitle: input.trailSubtitle },
-        ...buildTrail(input.activities, input.attempts, presentIds),
+        ...buildTrail(
+            input.activities,
+            input.attempts,
+            presentIds,
+            new Set(input.reflections.flatMap((row) => row.activity_id ?? [])),
+        ),
     };
 });
 

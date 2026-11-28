@@ -32,8 +32,12 @@ const formatDay = (timestamp: string) => new Date(timestamp).toLocaleDateString(
     timeZone: 'America/Sao_Paulo', day: '2-digit', month: '2-digit',
 });
 
+// attended, but not rated yet
+const isPending = (branch: TrailBranch) => branch.status === 'attended' && !branch.reflected;
+
 const labelOf = (branch: TrailBranch) =>
-    `Encontro presencial ${branch.title}, ${formatDay(branch.startsAt)}, ${statusInfo[branch.status].label}`;
+    `Encontro presencial ${branch.title}, ${formatDay(branch.startsAt)}, ${statusInfo[branch.status].label}`
+    + (isPending(branch) ? ', avaliação pendente' : '');
 
 export default function TrailBranches({ parentTitle, branches, side, readOnly, onSelect }: TrailBranchesProps) {
     if (!branches.length) return null;
@@ -65,13 +69,13 @@ export default function TrailBranches({ parentTitle, branches, side, readOnly, o
                                     type='button'
                                     aria-label={labelOf(branch)}
                                     className={`${styles.branch} ${styles[branch.status]}`}
-                                    data-sound='tap'
                                     onClick={() => onSelect(branch.id)}
                                 >
                                     <Icon aria-hidden='true'/>
                                 </button>
                             )}
                         </PressableBase>
+                        {isPending(branch) && <span className={styles.pending} aria-hidden='true'/>}
                         <span className={styles.date} aria-hidden='true'>{formatDay(branch.startsAt)}</span>
                     </li>
                 );
@@ -80,8 +84,12 @@ export default function TrailBranches({ parentTitle, branches, side, readOnly, o
             {hidden.length > 0 && (
                 <li className={styles.slot} style={slotStyle(visible.length)}>
                     <details className={styles.more}>
-                        <summary aria-label={`Mais ${hidden.length} encontros presenciais`}>
+                        <summary
+                            aria-label={`Mais ${hidden.length} encontros presenciais`
+                                + (hidden.some(isPending) ? ', avaliação pendente' : '')}
+                        >
                             +{hidden.length}
+                            {hidden.some(isPending) && <span className={styles.pending} aria-hidden='true'/>}
                         </summary>
                         <ul className={`${styles.list} ${side === 1 ? styles.alignEnd : ''}`}>
                             {hidden.map((branch) => (
@@ -89,10 +97,12 @@ export default function TrailBranches({ parentTitle, branches, side, readOnly, o
                                     {readOnly ? (
                                         <span aria-label={labelOf(branch)}>
                                             {formatDay(branch.startsAt)} · {branch.title}
+                                            {isPending(branch) && ' · avaliar'}
                                         </span>
                                     ) : (
-                                        <button type='button' aria-label={labelOf(branch)} data-sound='tap' onClick={() => onSelect(branch.id)}>
+                                        <button type='button' aria-label={labelOf(branch)} onClick={() => onSelect(branch.id)}>
                                             {formatDay(branch.startsAt)} · {branch.title}
+                                            {isPending(branch) && ' · avaliar'}
                                         </button>
                                     )}
                                 </li>

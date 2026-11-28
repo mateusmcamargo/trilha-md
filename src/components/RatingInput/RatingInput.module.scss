@@ -1,0 +1,100 @@
+fieldset.rating {
+    display: flex;
+    flex-direction: column;
+
+    min-width: 0;
+    border: none;
+
+    legend {
+        margin-bottom: 1rem;
+
+        color: var(--color-input-label);
+        font-size: 1.6rem;
+        font-weight: 800;
+        line-height: 1.4;
+    }
+
+    span.required {
+        padding-left: 4px;
+        color: var(--color-input-required);
+        font-size: 1.8rem;
+        font-weight: 500;
+    }
+}
+
+div.options {
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: .6rem;
+}
+
+label.option {
+    position: relative;
+    display: flex;
+
+    cursor: pointer;
+
+    input {
+        position: absolute;
+        opacity: 0;
+        width: 0;
+        height: 0;
+    }
+
+    span {
+        display: flex;
+        flex: 1;
+        flex-direction: column;
+        align-items: center;
+        gap: .6rem;
+
+        padding: 1rem .2rem;
+
+        border: 3px solid var(--color-border-subtle);
+        border-radius: 1rem;
+        background-color: var(--color-surface);
+
+        color: var(--color-text-secondary);
+        font-size: 1.2rem;
+        font-weight: 800;
+        line-height: 1.2;
+        text-align: center;
+        transition: .2s ease;
+
+        svg {
+            flex-shrink: 0;
+            width: 2.8rem;
+            height: 2.8rem;
+        }
+    }
+
+    &:hover input:not(:checked) + span {
+        border-color: var(--color-brand-light);
+    }
+
+    input:checked + span {
+        border-color: var(--color-brand);
+        background-color: var(--color-brand-soft);
+        color: var(--color-brand-dark);
+    }
+
+    input:focus-visible + span {
+        outline: 3px solid var(--color-focus-ring);
+        outline-offset: 2px;
+    }
+}
+
+fieldset.rating[aria-invalid='true'] label.option input:not(:checked) + span {
+    border-color: var(--color-danger);
+}
+
+fieldset.rating:disabled label.option {
+    cursor: progress;
+    opacity: .6;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    label.option span {
+        transition: none;
+    }
+}

@@ -78,7 +78,7 @@ export default async function ActivityPage({ params }: { params: Promise<{ activ
     if (await isSkeletonPreview()) return <ActivityLoading/>;
 
     const { activityId } = await params;
-    const [{ trailItems }, data] = await Promise.all([getMenteeData(), loadActivity(activityId)]);
+    const [{ trailItems, eventReflections }, data] = await Promise.all([getMenteeData(), loadActivity(activityId)]);
 
     if (!data) notFound();
 
@@ -92,7 +92,12 @@ export default async function ActivityPage({ params }: { params: Promise<{ activ
                 <PageHeader title='Encontro' action={{ href: '/trail', label: 'Voltar à trilha', icon: ArrowLeft }}/>
 
                 <main className='main-subpage' aria-label={`Encontro ${data.activity.title}`}>
-                    <EventDetail event={data.activity} status={branch.status} materials={data.materials}/>
+                    <EventDetail
+                        event={data.activity}
+                        status={branch.status}
+                        reflection={eventReflections.find((row) => row.activity_id === activityId) ?? null}
+                        materials={data.materials}
+                    />
                 </main>
             </>
         );

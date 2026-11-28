@@ -1,5 +1,8 @@
 import type { Metadata } from 'next';
 
+import { MessageSquareQuote } from 'lucide-react';
+
+import { Button } from '#/components/Button/Button';
 import StatsHeader from '#/components/Header/StatsHeader';
 import { JoinEditionForm } from '#/components/JoinEditionForm/JoinEditionForm';
 import Trail from '#/components/Trail/Trail';
@@ -19,7 +22,7 @@ export default async function TrailPage() {
     // demo mode with the data turned off
     if (await isSkeletonPreview()) return <TrailLoading/>;
 
-    const { trail, trailItems, trailProgress } = await getMenteeData();
+    const { trail, trailItems, trailProgress, trailCompleted, trailReflection } = await getMenteeData();
 
         if (!trail) {
             return (
@@ -46,6 +49,16 @@ export default async function TrailPage() {
             >
 
                 <TrailCard name={trail.name} subtitle={trail.subtitle} progress={trailProgress}/>
+
+                {trailCompleted && (
+                    <section className={styles.completed} aria-labelledby='completed-title'>
+                        <h2 id='completed-title'>Você concluiu a trilha!</h2>
+
+                        <Button href='/trail/reflection' variant='brand' icon={MessageSquareQuote} fullWidth>
+                            {trailReflection ? 'Ver sua reflexão' : 'Conte como foi'}
+                        </Button>
+                    </section>
+                )}
 
                 <section className={styles.trailPath}>
                     <Trail items={trailItems}/>

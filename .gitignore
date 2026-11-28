@@ -52,6 +52,7 @@ src/**/*.module.css
 *.ps1
 
 # claude code and local markdowns
+docs/planos/
 .playwright-mcp/
 .claude/
 examples/*

@@ -28,7 +28,7 @@ export interface DashboardInput {
     xpEntries: Pick<Tables<'xp_entries'>, 'xp' | 'earned_at'>[];
     stats: Pick<Tables<'user_stats'>, 'streak_days' | 'last_active_on'> | null;
     certificate: { id: string; status: string; code: string } | null;
-    // xp of every trail she took (xpEntries above is only the one on screen)
+    // xp of every trail she took, even with other mentors (xpEntries above is only the one on screen)
     xpAllTrails: number;
 }
 
@@ -243,7 +243,7 @@ const loadDashboardInput = cache(async (menteeId: string, edition?: string): Pro
     const editionId = enrollment.edition_id;
 
     const [
-        profile, activities, attendance, reflections, attempts, answers, stats, certificate, xpEntries,
+        profile, activities, attendance, reflections, attempts, answers, stats, certificate, xpEntries, xpByTrail,
     ] = await Promise.all([
         supabase.from('profiles').select('id, full_name, username, avatar_url').eq('id', menteeId).is('deleted_at', null).maybeSingle(),
         supabase.from('activities')
@@ -262,11 +262,14 @@ const loadDashboardInput = cache(async (menteeId: string, edition?: string): Pro
         supabase.from('user_stats').select('streak_days, last_active_on').eq('profile_id', menteeId).maybeSingle(),
         supabase.from('certificates').select('id, status, certificate_code')
             .eq('mentee_id', menteeId).eq('edition_id', editionId).maybeSingle(),
-        // every trail, not only the one on screen: total xp
-        supabase.from('xp_entries').select('edition_id, xp, earned_at').eq('mentee_id', menteeId),
+        supabase.from('xp_entries').select('xp, earned_at').eq('mentee_id', menteeId).eq('edition_id', editionId),
+        // total xp: xp_entries only shows this mentor's trails (RLS), this rpc sums every one
+        supabase.rpc('list_mentee_xp').eq('mentee_id', menteeId),
     ]);
 
-    for (const result of [profile, activities, attendance, reflections, attempts, answers, stats, certificate, xpEntries]) {
+    for (const result of [
+        profile, activities, attendance, reflections, attempts, answers, stats, certificate, xpEntries, xpByTrail,
+    ]) {
         if (result.error) throw new Error(result.error.message);
     }
 
@@ -297,14 +300,14 @@ const loadDashboardInput = cache(async (menteeId: string, edition?: string): Pro
             answered: attempt_answers[0]?.count ?? 0,
         })),
         answers: answers.data!,
-        xpEntries: xpEntries.data!.filter((row) => row.edition_id === editionId),
+        xpEntries: xpEntries.data!,
         stats: stats.data,
         certificate: certificate.data && {
             id: certificate.data.id,
             status: certificate.data.status,
             code: certificate.data.certificate_code,
         },
-        xpAllTrails: xpEntries.data!.reduce((total, row) => total + (row.xp ?? 0), 0),
+        xpAllTrails: xpByTrail.data!.reduce((total, row) => total + row.xp, 0),
     };
 });
 

@@ -868,6 +868,14 @@ export type Database = {
         Returns: boolean
       }
       is_mentor_of: { Args: { p_mentee_id: string }; Returns: boolean }
+      is_mentor_of_activity: {
+        Args: { p_activity_id: string; p_mentee_id: string }
+        Returns: boolean
+      }
+      is_mentor_of_edition: {
+        Args: { p_edition_id: string; p_mentee_id: string }
+        Returns: boolean
+      }
       is_username_available: { Args: { p_username: string }; Returns: boolean }
       join_edition: {
         Args: { p_access_code: string; p_mentor_id?: string }

@@ -8,6 +8,7 @@ import { dayInSaoPaulo, todayInSaoPaulo, yesterdayInSaoPaulo } from './dates';
 import { buildTrail, type ReflectionRow, type TrailActivity, type TrailAttempt } from './menteeData';
 import { mockCompletedRows, mockDashboardInput, mockOverviewRates, mockSignedCertificates } from './mockData';
 import { isMockMode } from './mockMode';
+import { fetchAll } from './supabase/fetchAll';
 import { createClient } from './supabase/server';
 import { getMenteesData, signAvatarUrls } from './teamData';
 
@@ -75,7 +76,7 @@ export function attendanceRate(records: { status: string }[]) {
         : null;
 }
 
-function buildDashboard(input: DashboardInput) {
+export function buildDashboard(input: DashboardInput) {
     const events = input.activities.filter((activity) => activity.kind === 'presencial');
     const remotes = input.activities.filter((activity) => activity.kind === 'remota');
     const records = eventRecords(events, input.attendance);
@@ -253,12 +254,14 @@ const loadDashboardInput = cache(async (menteeId: string, edition?: string): Pro
             .eq('mentee_id', menteeId).eq('activities.edition_id', editionId),
         supabase.from('reflections').select('activity_id, rating, content, created_at')
             .eq('mentee_id', menteeId).eq('edition_id', editionId),
-        supabase.from('attempts')
+        fetchAll((from, to) => supabase.from('attempts')
             .select('activity_id, finished_at, correct_count, total_count, attempt_answers(count), activities!inner(edition_id)')
-            .eq('mentee_id', menteeId).eq('activities.edition_id', editionId),
-        supabase.from('attempt_answers')
+            .eq('mentee_id', menteeId).eq('activities.edition_id', editionId)
+            .order('id').range(from, to)),
+        fetchAll((from, to) => supabase.from('attempt_answers')
             .select('is_correct, attempts!inner(mentee_id, activities!inner(edition_id))')
-            .eq('attempts.mentee_id', menteeId).eq('attempts.activities.edition_id', editionId),
+            .eq('attempts.mentee_id', menteeId).eq('attempts.activities.edition_id', editionId)
+            .order('attempt_id').order('item_id').range(from, to)),
         supabase.from('user_stats').select('streak_days, last_active_on').eq('profile_id', menteeId).maybeSingle(),
         supabase.from('certificates').select('id, status, certificate_code')
             .eq('mentee_id', menteeId).eq('edition_id', editionId).maybeSingle(),

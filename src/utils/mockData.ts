@@ -334,6 +334,37 @@ export function mockDashboardInput(menteeId: string, requestedEditionId?: string
     };
 }
 
+// her own progress (/progress): built from mockRows, so it matches the header, trail and practice
+const ownFinished = attempts.filter((attempt) => attempt.finished_at);
+const ownAttendance = mockEvents.filter((event) => attendedIds.includes(event.id))
+    .map((event) => ({ activity_id: event.id, status: 'presente', checked_in_at: event.starts_at }));
+
+export const mockProgressInput: DashboardInput = {
+    mentee:         { id: profileId, full_name: profile.full_name, username: profile.username, avatar_url: null },
+    avatarUrl:      null,
+    trailName:      edition.name,
+    trailSubtitle:  edition.subtitle,
+    trailCompleted: false,
+    activities:     trailActivities,
+    attendance:     ownAttendance,
+    attempts,
+    answers: ownFinished.flatMap((attempt) => Array.from({ length: ITEMS_PER_ACTIVITY }, (_, index) => ({
+        is_correct: index < attempt.correct_count!,
+    }))),
+    xpEntries: [
+        ...ownFinished.map((attempt) => ({
+            xp:        Math.round((30 * attempt.correct_count!) / attempt.total_count!),
+            earned_at: attempt.finished_at,
+        })),
+        ...ownAttendance.map((row) => ({ xp: 20, earned_at: row.checked_in_at })),
+    ],
+    // demo has a single trail, so the total xp is the trail's
+    xpAllTrails: xpEntries.reduce((total, row) => total + (row.xp ?? 0), 0),
+    reflections,
+    stats:       mockRows.userStats,
+    certificate: null,
+};
+
 // list_mentee_xp in demo mode: same xp as her individual dashboard
 const anneXp = mockDashboardInput(profileId)!.xpAllTrails;
 

@@ -1,8 +1,8 @@
 import type { Metadata } from 'next';
 
 import {
-    ArrowLeft, Award, CalendarDays, CheckLine, Flame, MessageCircle,
-    Route, ScrollText, Sparkles, Target, UserRoundCheck,
+    ArrowLeft, Award, CalendarDays, CheckLine, Clock, Flame, MessageCircle, MessageSquareQuote,
+    Route, ScrollText, Sparkles, Star, Target, UserRoundCheck,
 } from 'lucide-react';
 
 import AttendanceChart from '#/components/AttendanceChart/AttendanceChart';
@@ -10,11 +10,12 @@ import Avatar from '#/components/Avatar/Avatar';
 import { Button } from '#/components/Button/Button';
 import ContributionCalendar from '#/components/ContributionCalendar/ContributionCalendar';
 import PageHeader from '#/components/Header/PageHeader';
+import { ratingText } from '#/components/RatingInput/ratings';
 import StatCard from '#/components/StatCard/StatCard';
 import XpChart from '#/components/XpChart/XpChart';
 import XpDailyChart from '#/components/XpDailyChart/XpDailyChart';
 import { getMenteeDashboard } from '#/utils/dashboardData';
-import { todayInSaoPaulo } from '#/utils/dates';
+import { formatDate as formatTimestamp, todayInSaoPaulo } from '#/utils/dates';
 import { isSkeletonPreview } from '#/utils/skeletonPreview';
 
 import MenteeDashboardLoading from './loading';
@@ -50,7 +51,7 @@ export default async function MenteeDashboardPage({ params }: { params: Promise<
 
     const { mentee } = data;
     const firstName = mentee.name.trim().split(/\s+/)[0];
-    const { attendance } = data;
+    const { attendance, reflections } = data;
 
     return (
         <>
@@ -168,6 +169,55 @@ export default async function MenteeDashboardPage({ params }: { params: Promise<
                         </>
                     ) : (
                         <p className={styles.empty}>Ainda não há presenças registradas.</p>
+                    )}
+                </section>
+
+                <section className={styles.section} aria-labelledby='reflections-title'>
+                    <h2 id='reflections-title'><MessageSquareQuote aria-hidden='true'/>Reflexões</h2>
+
+                    <div className={styles.cards}>
+                        <StatCard
+                            icon={Star}
+                            label='Média das avaliações'
+                            value={reflections.average === null
+                                ? 'Sem avaliações'
+                                : `${reflections.average.toLocaleString('pt-BR')} de 5`}
+                        />
+                        <StatCard
+                            icon={Clock}
+                            label='Avaliações pendentes'
+                            value={reflections.pending || 'Nenhuma'}
+                        />
+                    </div>
+
+                    <h3>Sobre a trilha</h3>
+
+                    {reflections.trail ? (
+                        <div className={styles.reflection}>
+                            <span>{ratingText(reflections.trail.rating)}</span>
+                            <p>{reflections.trail.content ?? 'Sem comentário.'}</p>
+                        </div>
+                    ) : (
+                        <p className={styles.empty}>Ainda não avaliou a trilha.</p>
+                    )}
+
+                    <h3>Sobre os encontros</h3>
+
+                    {reflections.events.length ? (
+                        <ul className={styles.recent}>
+                            {reflections.events.map((item) => (
+                                <li key={item.id} className={styles.reflection}>
+                                    <span>{item.title}</span>
+                                    <span>
+                                        {item.startsAt ? formatTimestamp(item.startsAt) : 'Sem data'}
+                                        {' · '}{ratingText(item.rating)}
+                                    </span>
+                                    <p>{item.content ?? 'Sem comentário.'}</p>
+                                </li>
+                            ))}
+                        </ul>
+                    ) : (
+                        <p className={styles.empty}>Ainda não há reflexões.</p>
                     )}
                 </section>
 

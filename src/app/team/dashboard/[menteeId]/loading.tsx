@@ -1,4 +1,4 @@
-import { ArrowLeft, CalendarDays, CheckLine, Route, ScrollText, Sparkles } from 'lucide-react';
+import { ArrowLeft, CalendarDays, CheckLine, MessageSquareQuote, Route, ScrollText, Sparkles } from 'lucide-react';
 
 import PageHeaderSkeleton from '#/components/Header/PageHeaderSkeleton';
 import Skeleton from '#/components/Skeleton/Skeleton';
@@ -48,6 +48,17 @@ export default function MenteeDashboardLoading() {
 
                 <section className={styles.section} aria-hidden='true'>
                     <h2><CheckLine className={styles.check} aria-hidden='true'/>Presença</h2>
+                    <Skeleton height='14rem' radius='1rem'/>
+                </section>
+
+                <section className={styles.section} aria-hidden='true'>
+                    <h2><MessageSquareQuote aria-hidden='true'/>Reflexões</h2>
+
+                    <div className={styles.cards}>
+                        <StatCardSkeleton/>
+                        <StatCardSkeleton/>
+                    </div>
+
                     <Skeleton height='14rem' radius='1rem'/>
                 </section>
 

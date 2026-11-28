@@ -8,6 +8,7 @@ import PageHeader from '#/components/Header/PageHeader';
 import ActivityPlayer from '#/components/minigames/ActivityPlayer/ActivityPlayer';
 import { parseItem, type ActivityItem, type ItemSolution } from '#/components/minigames/types';
 import { isUuid } from '#/utils/creatorData';
+import { signMaterialUrls } from '#/utils/materials';
 import { getMenteeData } from '#/utils/menteeData';
 import { mockActivities, mockActivityItems, mockEvents, mockMaterials } from '#/utils/mockData';
 import { isMockMode } from '#/utils/mockMode';
@@ -52,24 +53,11 @@ async function loadActivity(activityId: string) {
     }
     if (!activity.data) return null;
 
-    // PDFs live in a private bucket: signed links for one hour
-    const paths = materials.data!.flatMap((material) => material.storage_path ?? []);
-    const signed = new Map<string, string>();
-    if (paths.length) {
-        const { data } = await supabase.storage.from('materials').createSignedUrls(paths, 3600);
-        data?.forEach(({ path, signedUrl }) => {
-            if (path && signedUrl) signed.set(path, signedUrl);
-        });
-    }
-
     return {
         activity: activity.data,
         items: items.data!.map(parseItem).filter((item): item is ActivityItem => !!item),
         solutions: undefined as Record<string, ItemSolution> | undefined,
-        materials: materials.data!.map((material) => ({
-            ...material,
-            signedUrl: material.storage_path ? signed.get(material.storage_path) ?? null : null,
-        })),
+        materials: await signMaterialUrls(supabase, materials.data!),
     };
 }
 

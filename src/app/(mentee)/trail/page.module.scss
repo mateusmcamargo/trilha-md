@@ -2,7 +2,7 @@ main.trail {
     gap: calc(5vw + 6px);
 }
 
-/* call to rate the trail, once every activity is done */
+/* finished trail: reflection and certificate */
 section.completed {
     display: flex;
     flex-direction: column;
@@ -19,6 +19,21 @@ section.completed {
         color: var(--color-text-strong);
         font-size: 1.8rem;
         font-weight: 900;
+        line-height: 1.3;
         text-align: center;
+    }
+
+    p {
+        color: var(--color-text-secondary);
+        font-size: 1.4rem;
+        font-weight: 700;
+        line-height: 1.4;
+        text-align: center;
+
+        a {
+            color: var(--color-brand);
+            font-weight: 800;
+            text-decoration: underline;
+        }
     }
 }

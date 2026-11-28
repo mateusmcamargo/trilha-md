@@ -118,6 +118,12 @@
     --color-game-feedback-bg-wrong:     var(--color-salmon-100);
     --color-game-feedback-text-wrong:   var(--color-red-900);
 
+    /* certificate: paper, so it has the same values in both themes (screen and print) */
+    --color-certificate-bg:         var(--color-white);
+    --color-certificate-border:     var(--color-purple-700);
+    --color-certificate-text:       var(--color-gray-800);
+    --color-certificate-accent:     var(--color-purple-900);
+
     /* skeleton loader */
     --color-skeleton-bg:            var(--color-slate-300);
     --color-skeleton-shine:         var(--color-slate-100);

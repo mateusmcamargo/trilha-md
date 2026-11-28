@@ -75,6 +75,11 @@ div.cards {
     gap: 1.2rem;
 }
 
+/* one card per row: long values, like the certificate status, don't fit in half the width */
+div.cards.single {
+    grid-template-columns: 1fr;
+}
+
 div.squares {
     display: grid;
     grid-template-columns: repeat(2, 1fr);

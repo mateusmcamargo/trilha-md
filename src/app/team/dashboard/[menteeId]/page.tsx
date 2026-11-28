@@ -8,12 +8,14 @@ import {
 import AttendanceChart from '#/components/AttendanceChart/AttendanceChart';
 import Avatar from '#/components/Avatar/Avatar';
 import { Button } from '#/components/Button/Button';
+import { SignCertificateButton } from '#/components/Button/SignCertificateButton';
 import ContributionCalendar from '#/components/ContributionCalendar/ContributionCalendar';
 import PageHeader from '#/components/Header/PageHeader';
 import { ratingText } from '#/components/RatingInput/ratings';
 import StatCard from '#/components/StatCard/StatCard';
 import XpChart from '#/components/XpChart/XpChart';
 import XpDailyChart from '#/components/XpDailyChart/XpDailyChart';
+import { certificatePath } from '#/utils/certificate';
 import { getMenteeDashboard } from '#/utils/dashboardData';
 import { formatDate as formatTimestamp, todayInSaoPaulo } from '#/utils/dates';
 import { isSkeletonPreview } from '#/utils/skeletonPreview';
@@ -33,7 +35,7 @@ const statusLabel: Record<string, string> = {
 };
 
 const certificateLabel: Record<string, string> = {
-    pending_signature: 'Aguardando assinatura',
+    pending_signature: 'Aguardando sua assinatura',
     signed: 'Assinado',
 };
 
@@ -230,7 +232,7 @@ export default async function MenteeDashboardPage({ params }: { params: Promise<
                 <section className={styles.section} aria-labelledby='progress-title'>
                     <h2 id='progress-title'><Route aria-hidden='true'/>Progresso na trilha</h2>
 
-                    <div className={styles.cards}>
+                    <div className={`${styles.cards} ${styles.single}`}>
                         <StatCard
                             icon={Route}
                             label='Atividades dominadas'
@@ -239,11 +241,21 @@ export default async function MenteeDashboardPage({ params }: { params: Promise<
                         <StatCard
                             icon={Award}
                             label='Certificado'
-                            value={data.certificateStatus
-                                ? certificateLabel[data.certificateStatus] ?? data.certificateStatus
-                                : 'Ainda não gerado'}
+                            value={data.certificate
+                                ? certificateLabel[data.certificate.status] ?? data.certificate.status
+                                : 'Ainda não pedido'}
                         />
                     </div>
+
+                    {data.certificate?.status === 'pending_signature' && (
+                        <SignCertificateButton certificateId={data.certificate.id} menteeName={mentee.name}/>
+                    )}
+
+                    {data.certificate?.status === 'signed' && (
+                        <Button href={certificatePath(data.certificate.code)} variant='brand' icon={Award} fullWidth>
+                            Ver certificado
+                        </Button>
+                    )}
                 </section>
             </main>
         </>

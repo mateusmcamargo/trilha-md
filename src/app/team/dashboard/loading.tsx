@@ -22,7 +22,7 @@ export default function DashboardLoading() {
                     <h2>Resumo</h2>
 
                     <div className={styles.cards}>
-                        {[0, 1, 2, 3].map((index) => <StatCardSkeleton key={index}/>)}
+                        {[0, 1, 2, 3, 4].map((index) => <StatCardSkeleton key={index}/>)}
                     </div>
                 </section>
 

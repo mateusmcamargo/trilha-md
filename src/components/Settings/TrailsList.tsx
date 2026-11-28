@@ -1,3 +1,7 @@
+import { Award } from 'lucide-react';
+
+import { Button } from '#/components/Button/Button';
+import { certificatePath } from '#/utils/certificate';
 import { formatDate } from '#/utils/dates';
 
 import styles from './Settings.module.scss';
@@ -10,6 +14,8 @@ export interface EnrollmentSummary {
     enrolledAt: string;
     xp: number;
     mentorName: string | null;
+    // only when the certificate is signed
+    certificateCode: string | null;
 }
 
 const STATUS_LABEL: Record<string, string> = {
@@ -46,6 +52,18 @@ export function TrailsList({ enrollments }: { enrollments: EnrollmentSummary[] }
                         <dt>Entrou em</dt>
                         <dd>{formatDate(enrollment.enrolledAt)}</dd>
                     </dl>
+
+                    {enrollment.certificateCode && (
+                        <Button
+                            href={certificatePath(enrollment.certificateCode)}
+                            variant='outline'
+                            icon={Award}
+                            fullWidth
+                            aria-label={`Ver certificado da trilha ${enrollment.name}`}
+                        >
+                            Ver certificado
+                        </Button>
+                    )}
                 </li>
             ))}
         </ul>

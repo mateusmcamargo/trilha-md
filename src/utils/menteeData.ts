@@ -24,6 +24,10 @@ export type TrailAttempt = Pick<Tables<'attempts'>,
 // activity_id null: reflection of the whole trail
 export type ReflectionRow = Pick<Tables<'reflections'>, 'activity_id' | 'rating' | 'content' | 'created_at'>;
 
+export type CertificateRow = Pick<Tables<'certificates'>,
+    'edition_id' | 'certificate_code' | 'status' | 'signed_at'
+>;
+
 export interface MenteeRows {
     profile: Tables<'profiles'>;
     email: string;
@@ -35,7 +39,7 @@ export interface MenteeRows {
     attendedIds: string[]; // in-person activities with presence
     reflections: ReflectionRow[]; // current edition
     xpEntries: Pick<Tables<'xp_entries'>, 'edition_id' | 'xp'>[]; // every trail
-    signedCertificates: number;
+    certificates: CertificateRow[]; // every trail
     mentors: Functions['list_mentors']['Returns'];
     friends: Functions['list_friends']['Returns'];
 }
@@ -147,6 +151,19 @@ export function buildMenteeData(rows: MenteeRows) {
 
     const firstEnrolledAt = enrollments.map((enrollment) => enrollment.enrolled_at).sort()[0];
 
+    const currentCertificate = rows.certificates.find((row) => row.edition_id === currentEdition?.id);
+    const signed = rows.certificates.filter((row) => row.status === 'signed');
+    const signedCodeOf = (editionId: string) =>
+        signed.find((row) => row.edition_id === editionId)?.certificate_code ?? null;
+
+    // newest first, like the query: shown on /trail while there is no active trail
+    const lastCompleted = enrollments.flatMap((enrollment) => {
+        const certificateCode = signedCodeOf(enrollment.edition_id);
+        return enrollment.status === 'completed' && certificateCode
+            ? [{ name: enrollment.editions.name, certificateCode }]
+            : [];
+    })[0] ?? null;
+
     return {
         user: {
             name: profile.full_name,
@@ -169,6 +186,11 @@ export function buildMenteeData(rows: MenteeRows) {
         trailCompleted: trailItems.length > 0 && trailProgress === 100,
         trailReflection: reflections.find((row) => !row.activity_id) ?? null,
         eventReflections: reflections.filter((row) => row.activity_id),
+        // of the active trail
+        certificate: currentCertificate
+            ? { code: currentCertificate.certificate_code, status: currentCertificate.status }
+            : null,
+        lastCompleted,
         people: {
             mentors: rows.mentors
                 .filter((mentor) => mentor.id === currentEnrollment?.mentor_id)
@@ -200,9 +222,10 @@ export function buildMenteeData(rows: MenteeRows) {
             enrolledAt: enrollment.enrolled_at,
             xp: sumXp(xpEntries.filter((row) => row.edition_id === enrollment.edition_id)),
             mentorName: rows.mentors.find((mentor) => mentor.id === enrollment.mentor_id)?.full_name ?? null,
+            certificateCode: signedCodeOf(enrollment.edition_id),
         })),
         completedTrails: enrollments.filter((enrollment) => enrollment.status === 'completed').length,
-        certificates: rows.signedCertificates,
+        certificates: signed.length,
     };
 }
 
@@ -230,8 +253,8 @@ export const getMenteeData = cache(async () => {
             .select('activity_id, finished_at, correct_count, total_count, attempt_answers(count)')
             .eq('mentee_id', user.id),
         supabase.from('xp_entries').select('edition_id, xp').eq('mentee_id', user.id),
-        supabase.from('certificates').select('id', { count: 'exact', head: true })
-            .eq('mentee_id', user.id).eq('status', 'signed'),
+        supabase.from('certificates').select('edition_id, certificate_code, status, signed_at')
+            .eq('mentee_id', user.id),
         supabase.rpc('list_mentors'),
         supabase.rpc('list_friends'),
     ]);
@@ -279,7 +302,7 @@ export const getMenteeData = cache(async () => {
         attendedIds: (attendance.data ?? []).map((row) => row.activity_id),
         reflections: reflections?.data ?? [],
         xpEntries: xpEntries.data ?? [],
-        signedCertificates: certificates.count ?? 0,
+        certificates: certificates.data ?? [],
         mentors: mentors.data ?? [],
         friends: friends.data ?? [],
     });

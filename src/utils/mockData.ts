@@ -1,5 +1,5 @@
 import type { ActivityItem, CompleteCodeContent, ItemSolution } from '#/components/minigames/types';
-import type { Tables } from '#/types/database';
+import type { Database, Tables } from '#/types/database';
 
 import { todayInSaoPaulo } from './dates';
 import type { MenteeRows } from './menteeData';
@@ -193,7 +193,7 @@ export const mockRows: MenteeRows = {
     attendedIds,
     reflections,
     xpEntries,
-    signedCertificates: 0,
+    certificates:       [],
     mentors: [
         { id: mentorId, full_name: mentorProfile.full_name, avatar_url: '' },
     ],
@@ -305,7 +305,7 @@ export function mockDashboardInput(menteeId: string): DashboardInput | null {
             },
         ],
         stats:             { streak_days: 9, last_active_on: todayInSaoPaulo() },
-        certificateStatus: null,
+        certificate:       null,
     };
 }
 
@@ -456,3 +456,14 @@ export const mockAbuseReports: (Tables<'abuse_reports'> & {
         reporter: { full_name: 'Beatriz Lima', username: 'bia.lima' },
     },
 ];
+
+// demo mode: /certificate/[code] shows this one, whatever the code
+export const mockCertificate: Database['public']['Functions']['get_certificate']['Returns'][number] = {
+    mentee_name:      profile.full_name,
+    edition_name:     edition.name,
+    edition_subtitle: edition.subtitle ?? '',
+    mentor_name:      mentorProfile.full_name,
+    enrolled_at:      at(130, 17),
+    signed_at:        at(1, 17),
+    certificate_code: 'DEMO-0000-0000',
+};

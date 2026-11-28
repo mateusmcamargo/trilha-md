@@ -48,6 +48,11 @@ export function DataDisclaimer({ area }: DataDisclaimerProps) {
                     )}
                 </p>
                 <p>
+                    <strong>O certificado assinado</strong> tem um link que qualquer pessoa com o código pode
+                    abrir. Ele mostra {mentee ? 'o seu nome completo' : 'o nome completo da mentorada'}, a
+                    trilha, as datas e a mentora.
+                </p>
+                <p>
                     <strong>As denúncias de abuso</strong> são lidas só pelas mentoras.
                 </p>
             </section>

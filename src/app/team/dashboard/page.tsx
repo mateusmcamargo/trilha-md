@@ -1,6 +1,6 @@
 import type { Metadata } from 'next';
 
-import { Flame, Settings, Sparkles, UserRoundCheck, UsersRound } from 'lucide-react';
+import { Award, Flame, Settings, Sparkles, UserRoundCheck, UsersRound } from 'lucide-react';
 
 import DashboardMentees from '#/components/DashboardMentees/DashboardMentees';
 import PageHeader from '#/components/Header/PageHeader';
@@ -20,7 +20,7 @@ export default async function DashboardPage() {
     // demo mode with the data turned off
     if (await isSkeletonPreview()) return <DashboardLoading/>;
 
-    const { mentees, xpTotal, averageRate, withoutStreak } = await getDashboardOverview();
+    const { mentees, xpTotal, averageRate, withoutStreak, toSign } = await getDashboardOverview();
 
     return (
         <>
@@ -42,6 +42,7 @@ export default async function DashboardPage() {
                             value={averageRate === null ? 'Sem registros' : `${averageRate}%`}
                         />
                         <StatCard icon={Flame} label='Sem ofensiva' value={withoutStreak}/>
+                        <StatCard icon={Award} label='Certificados para assinar' value={toSign || 'Nenhum'}/>
                     </div>
                 </section>
 

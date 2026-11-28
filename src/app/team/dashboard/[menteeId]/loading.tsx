@@ -70,7 +70,7 @@ export default function MenteeDashboardLoading() {
                 <section className={styles.section} aria-hidden='true'>
                     <h2><Route aria-hidden='true'/>Progresso na trilha</h2>
 
-                    <div className={styles.cards}>
+                    <div className={`${styles.cards} ${styles.single}`}>
                         <StatCardSkeleton/>
                         <StatCardSkeleton/>
                     </div>

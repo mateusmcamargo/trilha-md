@@ -38,6 +38,13 @@ export function formatEventTime(startsAt: string, endsAt: string | null) {
     return endsAt ? `${day} · ${start}–${toSaoPauloInputs(endsAt).time}` : `${day} · ${start}`;
 }
 
+// "12 de outubro de 2026", in São Paulo
+export function formatLongDate(timestamp: string) {
+    return new Date(timestamp).toLocaleDateString('pt-BR', {
+        timeZone: TIME_ZONE, day: 'numeric', month: 'long', year: 'numeric',
+    });
+}
+
 // "12/10/2026", in São Paulo
 export function formatDate(timestamp: string) {
     return new Date(timestamp).toLocaleDateString('pt-BR', { timeZone: TIME_ZONE });

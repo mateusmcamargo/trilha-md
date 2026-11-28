@@ -1,0 +1,38 @@
+div.actions {
+    display: flex;
+    flex-direction: column;
+    gap: 1.2rem;
+
+    width: 100%;
+    max-width: 40rem;
+}
+
+@page {
+    size: A4 landscape;
+    margin: 0;
+}
+
+/* only the certificate goes to paper, on a single sheet */
+@media print {
+    /* "body" raises the specificity above main.main-fullscreen */
+    body main.page {
+        width: 297mm;
+        height: 209mm; /* 1mm short of A4, so it never spills onto a second page */
+        min-height: 0;
+        padding: 8mm;
+        gap: 0;
+
+        background-color: var(--color-certificate-bg);
+        print-color-adjust: exact;
+        -webkit-print-color-adjust: exact;
+    }
+
+    /* the 1mm left over: without this the dark theme shows through */
+    html:has(main.page), body:has(main.page) {
+        background-color: var(--color-certificate-bg);
+    }
+
+    div.actions {
+        display: none;
+    }
+}

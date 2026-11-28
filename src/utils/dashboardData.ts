@@ -16,7 +16,7 @@ export interface DashboardInput {
     avatarUrl: string | null;
     trailName: string | null;
     trailSubtitle: string | null;
-    // remote and in-person activities of the active trail
+    // remote and in-person activities of the active (or last completed) trail
     activities: TrailActivity[];
     attendance: Pick<Tables<'attendance'>, 'activity_id' | 'status' | 'checked_in_at'>[];
     reflections: ReflectionRow[];
@@ -24,7 +24,7 @@ export interface DashboardInput {
     answers: Pick<Tables<'attempt_answers'>, 'is_correct'>[];
     xpEntries: Pick<Tables<'xp_entries'>, 'xp' | 'earned_at'>[];
     stats: Pick<Tables<'user_stats'>, 'streak_days' | 'last_active_on'> | null;
-    certificateStatus: string | null;
+    certificate: { id: string; status: string; code: string } | null;
     // xp of every trail she took (xpEntries above is only the active one)
     xpAllTrails: number;
 }
@@ -193,7 +193,7 @@ function buildDashboard(input: DashboardInput) {
             : null,
         // right answers over every answered item of the trail
         accuracy,
-        certificateStatus: input.certificateStatus,
+        certificate: input.certificate,
         days,
     };
 }
@@ -213,13 +213,16 @@ const loadDashboardInput = cache(async (menteeId: string): Promise<DashboardInpu
     const { data: { user } } = await supabase.auth.getUser();
     if (!user) redirect('/login');
 
-    // only the responsible mentor (RLS also guarantees it)
+    // only the responsible mentor (RLS also guarantees it);
+    // a signed certificate completes the enrollment, and the page stays available
     const { data: enrollment, error } = await supabase
         .from('enrollments')
         .select('edition_id, editions(name, subtitle)')
         .eq('mentee_id', menteeId)
         .eq('mentor_id', user.id)
-        .eq('status', 'active')
+        .in('status', ['active', 'completed'])
+        .order('enrolled_at', { ascending: false })
+        .limit(1)
         .maybeSingle();
 
     if (error) throw new Error(error.message);
@@ -245,7 +248,7 @@ const loadDashboardInput = cache(async (menteeId: string): Promise<DashboardInpu
             .select('is_correct, attempts!inner(mentee_id, activities!inner(edition_id))')
             .eq('attempts.mentee_id', menteeId).eq('attempts.activities.edition_id', editionId),
         supabase.from('user_stats').select('streak_days, last_active_on').eq('profile_id', menteeId).maybeSingle(),
-        supabase.from('certificates').select('status')
+        supabase.from('certificates').select('id, status, certificate_code')
             .eq('mentee_id', menteeId).eq('edition_id', editionId).maybeSingle(),
         // every trail, not only the active one: total xp
         supabase.from('xp_entries').select('edition_id, xp, earned_at').eq('mentee_id', menteeId),
@@ -283,7 +286,11 @@ const loadDashboardInput = cache(async (menteeId: string): Promise<DashboardInpu
         answers: answers.data!,
         xpEntries: xpEntries.data!.filter((row) => row.edition_id === editionId),
         stats: stats.data,
-        certificateStatus: certificate.data?.status ?? null,
+        certificate: certificate.data && {
+            id: certificate.data.id,
+            status: certificate.data.status,
+            code: certificate.data.certificate_code,
+        },
         xpAllTrails: xpEntries.data!.reduce((total, row) => total + (row.xp ?? 0), 0),
     };
 });
@@ -316,6 +323,7 @@ export const getDashboardOverview = cache(async () => {
     const { mine } = await getMenteesData();
 
     let rates = new Map<string, number | null>();
+    let toSign = 0;
 
     if (isMockMode) {
         rates = new Map(Object.entries(mockOverviewRates));
@@ -326,15 +334,23 @@ export const getDashboardOverview = cache(async () => {
             mentee.enrollment ? [mentee.enrollment.editionId] : []))];
 
         // RLS: attendance is readable only for the mentor's own mentees
-        const [attendance, events] = await Promise.all([
+        const [attendance, events, certificates] = await Promise.all([
             supabase.from('attendance').select('mentee_id, activity_id, status')
                 .in('mentee_id', mine.map((mentee) => mentee.id)),
             supabase.from('activities').select('id, title, starts_at, edition_id')
                 .eq('kind', 'presencial').in('edition_id', editionIds),
+            supabase.from('certificates').select('mentee_id, edition_id')
+                .eq('status', 'pending_signature')
+                .in('mentee_id', mine.map((mentee) => mentee.id)),
         ]);
 
         if (attendance.error) throw new Error(attendance.error.message);
         if (events.error) throw new Error(events.error.message);
+        if (certificates.error) throw new Error(certificates.error.message);
+
+        // only the ones of an active enrollment she is responsible for can be signed
+        toSign = certificates.data.filter((row) => mine.some((mentee) =>
+            mentee.id === row.mentee_id && mentee.enrollment?.editionId === row.edition_id)).length;
 
         mine.forEach((mentee) => {
             const records = eventRecords(
@@ -355,6 +371,7 @@ export const getDashboardOverview = cache(async () => {
             ? Math.round(rated.reduce((sum, rate) => sum + rate, 0) / rated.length)
             : null,
         withoutStreak: mentees.filter((mentee) => !mentee.streak).length,
+        toSign,
     };
 });
 

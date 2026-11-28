@@ -27,7 +27,9 @@ export async function updateSession(request: NextRequest) {
 
     const path = request.nextUrl.pathname
     const publicPaths = ['/', '/login', '/register']
+    // certificates are checked by anyone who has the code
     const isPublicPath = publicPaths.includes(path) || path.startsWith('/auth')
+        || path.startsWith('/certificate/')
 
     if (!user && !isPublicPath) {
         const url = request.nextUrl.clone()

@@ -3,6 +3,7 @@ import { notFound, redirect } from 'next/navigation';
 
 import type { Tables } from '#/types/database';
 
+import { isUuid } from './creatorData';
 import { dayInSaoPaulo, todayInSaoPaulo, yesterdayInSaoPaulo } from './dates';
 import { buildTrail, type ReflectionRow, type TrailActivity, type TrailAttempt } from './menteeData';
 import { mockCompletedRows, mockDashboardInput, mockOverviewRates, mockSignedCertificates } from './mockData';
@@ -211,6 +212,9 @@ const loadDashboardInput = cache(async (menteeId: string, edition?: string): Pro
         if (!input) notFound();
         return input;
     }
+
+    // not a uuid: the query would fail instead of finding nothing (mock ids aren't uuids)
+    if (!isUuid(menteeId) || (edition !== undefined && !isUuid(edition))) notFound();
 
     const supabase = await createClient();
 

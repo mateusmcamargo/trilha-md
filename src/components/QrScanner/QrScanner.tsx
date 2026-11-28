@@ -9,7 +9,6 @@ import { RefreshCw, ScanQrCode } from 'lucide-react';
 import { Button } from '#/components/Button/Button';
 import FormError from '#/components/FormError/FormError';
 import { Modal } from '#/components/Modal/Modal';
-import { useSound } from '#/components/SoundProvider/SoundProvider';
 import { checkinErrorMessage, codeFromQr } from '#/utils/checkin';
 import { getSupabase } from '#/utils/supabase/getSupabase';
 
@@ -30,7 +29,6 @@ function cameraErrorMessage(error: unknown) {
 // opens the camera, reads the mentor's QR Code and confirms the presence without leaving the page
 export default function QrScanner() {
     const router = useRouter();
-    const play = useSound();
     const videoRef = useRef<HTMLVideoElement>(null);
 
     const [open,    setOpen]    = useState<boolean>(false);
@@ -61,7 +59,6 @@ export default function QrScanner() {
             const { error: checkError } = await supabase.rpc('check_in', { p_code: code });
             if (checkError) return fail(checkinErrorMessage(checkError.code));
 
-            play('correct');
             setOpen(false);
             // the page reloads its data: status turns into "Presença confirmada" and the materials show up
             router.refresh();
@@ -86,7 +83,7 @@ export default function QrScanner() {
             done = true;
             scanner.destroy();
         };
-    }, [open, attempt, play, router]);
+    }, [open, attempt, router]);
 
     function handleOpen() {
         setError(null);

@@ -4,14 +4,12 @@ import { createContext, useContext, useEffect, useRef, useState, type ReactNode 
 
 // files in public/sounds (made by sounds/generate.py)
 const SOUNDS = {
-    'click':      '/sounds/click.mp3',
-    'tap':        '/sounds/tap.mp3',
-    'toggle-on':  '/sounds/toggle-on.mp3',
-    'toggle-off': '/sounds/toggle-off.mp3',
-    'correct':    '/sounds/correct.mp3',
-    'wrong':      '/sounds/wrong.mp3',
-    'xp':         '/sounds/xp.mp3',
-    'level-up':   '/sounds/level-up.mp3',
+    'click':    '/sounds/click.mp3',
+    'tap':      '/sounds/tap.mp3',
+    'correct':  '/sounds/correct.mp3',
+    'wrong':    '/sounds/wrong.mp3',
+    'xp':       '/sounds/xp.mp3',
+    'level-up': '/sounds/level-up.mp3',
 } as const;
 
 export type SoundName = keyof typeof SOUNDS;
@@ -39,16 +37,18 @@ export function useSoundPreference() {
     return [enabled, setEnabled] as const;
 }
 
-// what a click plays when the element has no data-sound
+// what a click plays: only inside a minigame (data-sound-area), the rest of the app is silent
 function soundForClick(target: Element): SoundName | null {
-    const element = target.closest('[data-sound], button, a, [role="option"]');
+    if (!target.closest('[data-sound-area]')) return null;
+
+    const element = target.closest('[data-sound], button, a');
     if (!element) return null;
     if (element.matches(':disabled, [aria-disabled="true"]')) return null;
 
     const custom = element.getAttribute('data-sound');
     if (custom === 'none') return null;
     if (custom && custom in SOUNDS) return custom as SoundName;
-    return element.matches('[role="option"]') ? 'tap' : 'click';
+    return 'click';
 }
 
 // Web Audio: the MP3s are decoded once and play with no delay (and on iOS they
@@ -90,31 +90,18 @@ export function SoundProvider({ initialEnabled, children }: { initialEnabled: bo
         });
     }
 
-    // buttons, links and switches all over the panel: one listener instead of a hook in each
+    // buttons and links of the minigames: one listener instead of a hook in each
     useEffect(() => {
         if (!enabled) return;
 
         function handleClick(event: MouseEvent) {
             if (!(event.target instanceof Element)) return;
-            // the label of a switch also fires a click: the change below plays it
-            if (event.target.closest('label')?.querySelector('input')) return;
             const name = soundForClick(event.target);
             if (name) play(name);
         }
 
-        function handleChange(event: Event) {
-            const input = event.target;
-            if (!(input instanceof HTMLInputElement)) return;
-            if (input.type === 'checkbox') play(input.checked ? 'toggle-on' : 'toggle-off');
-            else if (input.type === 'radio') play('toggle-on');
-        }
-
         document.addEventListener('click', handleClick, true);
-        document.addEventListener('change', handleChange, true);
-        return () => {
-            document.removeEventListener('click', handleClick, true);
-            document.removeEventListener('change', handleChange, true);
-        };
+        return () => document.removeEventListener('click', handleClick, true);
     });
 
     return (

@@ -191,7 +191,7 @@ export default function ActivityPlayer({ activityId, points, items, solutions, b
         const score = Math.round((result.correct / result.total) * 100);
 
         return (
-            <section className={styles.result} aria-labelledby='result-title'>
+            <section className={styles.result} aria-labelledby='result-title' data-sound-area>
                 <h2 id='result-title'>{score === 100 ? 'Perfeito!' : 'Atividade concluída!'}</h2>
 
                 <dl className={styles.scores}>
@@ -230,7 +230,7 @@ export default function ActivityPlayer({ activityId, points, items, solutions, b
     const progress = Math.round(((index + (checked ? 1 : 0)) / items.length) * 100);
 
     return (
-        <div className={styles.activity}>
+        <div className={styles.activity} data-sound-area>
             <div
                 className={styles.track}
                 role='progressbar'

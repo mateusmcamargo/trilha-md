@@ -838,6 +838,18 @@ export type Database = {
           xp: number
         }[]
       }
+      get_certificate: {
+        Args: { p_code: string }
+        Returns: {
+          certificate_code: string
+          edition_name: string
+          edition_subtitle: string
+          enrolled_at: string
+          mentee_name: string
+          mentor_name: string
+          signed_at: string
+        }[]
+      }
       get_my_mentor_contact: {
         Args: never
         Returns: {
@@ -847,6 +859,10 @@ export type Database = {
         }[]
       }
       get_my_role: { Args: never; Returns: string }
+      has_completed_trail: {
+        Args: { p_edition_id: string; p_mentee_id: string }
+        Returns: boolean
+      }
       is_enrolled_in_activity: {
         Args: { p_activity_id: string }
         Returns: boolean
@@ -904,6 +920,7 @@ export type Database = {
         Args: { p_activity_id: string; p_item_ids: string[] }
         Returns: undefined
       }
+      request_certificate: { Args: never; Returns: string }
       respond_friend_request: {
         Args: { p_accept: boolean; p_friendship_id: string }
         Returns: undefined
@@ -935,6 +952,7 @@ export type Database = {
           username: string
         }[]
       }
+      sign_certificate: { Args: { p_certificate_id: string }; Returns: string }
       start_attempt: { Args: { p_activity_id: string }; Returns: string }
     }
     Enums: {

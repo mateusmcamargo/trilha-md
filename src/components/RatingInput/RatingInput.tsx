@@ -32,7 +32,7 @@ export default function RatingInput({ legend, value, onChange, disabled, ...aria
 
             <div className={styles.options}>
                 {RATINGS.map(({ value: option, label, icon: Icon }) => (
-                    <label key={option} className={styles.option}>
+                    <label key={option} className={styles.option} title={label}>
                         <input
                             type='radio'
                             name={name}
@@ -42,7 +42,7 @@ export default function RatingInput({ legend, value, onChange, disabled, ...aria
                         />
                         <span>
                             <Icon aria-hidden='true'/>
-                            {label}
+                            <span className='sr-only'>{label}</span>
                         </span>
                     </label>
                 ))}

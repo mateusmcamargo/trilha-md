@@ -23,6 +23,7 @@ O software agiliza o processo com uma aplicação única com foco em acessibilid
 - Trilha com o minigame "Complete o código" e encontros presenciais com materiais e data
 - Presença nos encontros confirmada pela leitura do QR Code
 - Reflexões da mentorada (nota e texto): uma por encontro com presença e uma ao concluir a trilha
+- Certificado da trilha: a mentorada pede depois da reflexão, a mentora responsável assina (o que encerra a trilha) e a página pública `/certificate/[code]` serve para conferir o certificado e salvar em PDF
 - Escolha da mentora pela mentorada, no perfil, quando a matrícula ainda não tem mentora
 - Configurações da mentorada:
     - edição do perfil, exportação dos dados (JSON) e desativação da conta
@@ -33,13 +34,14 @@ O software agiliza o processo com uma aplicação única com foco em acessibilid
     - páginas sobre o projeto, o app e os dados guardados
 - Área da mentora em `/team`:
     - lista de mentoradas em `/team/mentees`, com adoção e cancelamento de adoção
-    - dashboard com o acompanhamento individual de cada mentorada, incluindo as reflexões dela
+    - dashboard com o acompanhamento individual de cada mentorada, incluindo as reflexões dela e a assinatura do certificado
+    - contagem de certificados para assinar no resumo do painel
     - criador de atividades: minigames, encontros presenciais, materiais e QR Code de presença
     - configurações em `/team/settings`: perfil, preferências, denúncias de abuso, contatos e páginas sobre
 - Preferências: tema claro, escuro ou do sistema (aplicado antes da página aparecer), animações e efeitos sonoros
 - Efeitos sonoros próprios nos minigames, gerados por síntese (`sounds/`): cliques, toques, resposta certa e errada e fim de atividade
 - App instalável no celular (PWA)
-- Skeletons de carregamento em todas as telas que buscam dados
+- Skeletons de carregamento nas telas dos painéis que buscam dados
 - Modo demonstração com dados mockados, com uma chave para visualizar os skeletons
 - Banco PostgreSQL com Row Level Security
 - Tela de erro com botão "Tentar de novo" e página 404 personalizada.
@@ -135,7 +137,8 @@ Abra [http://localhost:3000](http://localhost:3000) no navegador.
 5. Reflexão do encontro: como mentorada com presença confirmada, abra o encontro na trilha e preencha **Sua avaliação**.
 6. Reflexão da trilha: depois de concluir todas as atividades da trilha, use **Conte como foi** na tela da trilha.
 7. Como mentora responsável: abra o dashboard da mentorada e confira a seção **Reflexões**.
-8. Faça logout.
+8. Certificado: como mentorada com a reflexão da trilha salva, use **Pedir certificado** na tela da trilha. Como mentora responsável, use **Assinar certificado** no dashboard dela. Depois, abra **Ver certificado** e use **Salvar em PDF**. A assinatura encerra a matrícula e não tem como desfazer pelo app.
+9. Faça logout.
 
 ### Contas de acesso padrão
 
@@ -159,7 +162,8 @@ Código de acesso da edição de teste (`Dandelion`): `MD2026`
 
 - A "mentora responsável" é a que adotou a mentorada (`enrollments.mentor_id`). Isso é garantido por Row Level Security, não só pelas telas.
 - O XP de todas as mentoradas vem da função `list_mentee_xp`, que devolve só o total por trilha, sem expor as presenças.
-- Matrículas só mudam por funções do banco: entrar na trilha, adotar, cancelar adoção e escolher mentora.
+- Matrículas só mudam por funções do banco: entrar na trilha, adotar, cancelar adoção, escolher mentora e assinar o certificado.
+- Um certificado assinado pode ser aberto por qualquer pessoa que tenha o código, sem login. A página mostra o nome completo da mentorada, a trilha, as datas e a mentora, e não aparece em buscadores. Contas desativadas deixam de aparecer.
 
 ## Estilização
 
@@ -212,6 +216,7 @@ src/
 │   ├── team/             # área da mentora (dashboard, mentoradas, criador, perfil e configurações)
 │   ├── login/            # login (Supabase Auth)
 │   ├── register/         # cadastro (Supabase Auth)
+│   ├── certificate/      # certificado assinado, público (/certificate/[code])
 │   ├── styles/           # globals.css, tokens de cor e semantics.css
 │   ├── page.tsx          # redireciona para /trail
 │   ├── error.tsx         # tela de erro com "Tentar de novo"

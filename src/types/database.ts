@@ -647,7 +647,7 @@ export type Database = {
       reflections: {
         Row: {
           activity_id: string | null
-          content: string
+          content: string | null
           created_at: string
           edition_id: string
           id: string
@@ -656,7 +656,7 @@ export type Database = {
         }
         Insert: {
           activity_id?: string | null
-          content: string
+          content?: string | null
           created_at?: string
           edition_id: string
           id?: string
@@ -665,7 +665,7 @@ export type Database = {
         }
         Update: {
           activity_id?: string | null
-          content?: string
+          content?: string | null
           created_at?: string
           edition_id?: string
           id?: string
@@ -917,6 +917,14 @@ export type Database = {
           p_solution: Json
           p_type: string
         }
+        Returns: string
+      }
+      save_event_reflection: {
+        Args: { p_activity_id: string; p_content: string; p_rating: number }
+        Returns: string
+      }
+      save_trail_reflection: {
+        Args: { p_content: string; p_rating: number }
         Returns: string
       }
       search_profiles: {

@@ -1,6 +1,7 @@
 import { todayInSaoPaulo } from '#/utils/dates';
 import { mockPreferences, mockRows } from '#/utils/mockData';
 import { isMockMode } from '#/utils/mockMode';
+import { fetchAll } from '#/utils/supabase/fetchAll';
 import { createClient } from '#/utils/supabase/server';
 
 // "Exportar meus dados" (settings > profile): a JSON file with everything about the user.
@@ -40,23 +41,26 @@ async function realData() {
 
     const [
         profile, stats, preferences, enrollments, attendance,
-        attempts, xp, reflections, certificates, friendships,
+        attempts, xp, reflections, certificates, friendships, practiceAnswers,
     ] = await Promise.all([
         supabase.from('profiles').select('*').eq('id', user.id).single(),
         supabase.from('user_stats').select('*').eq('profile_id', user.id).maybeSingle(),
         supabase.from('user_preferences').select('*').eq('profile_id', user.id).maybeSingle(),
         supabase.from('enrollments').select('*, editions(name, subtitle)').eq('mentee_id', user.id),
         supabase.from('attendance').select('*, activities(title)').eq('mentee_id', user.id),
-        supabase.from('attempts').select('*, attempt_answers(*)').eq('mentee_id', user.id),
+        fetchAll((from, to) => supabase.from('attempts').select('*, attempt_answers(*)')
+            .eq('mentee_id', user.id).order('id').range(from, to)),
         supabase.from('xp_entries').select('*').eq('mentee_id', user.id),
         supabase.from('reflections').select('*').eq('mentee_id', user.id),
         supabase.from('certificates').select('*').eq('mentee_id', user.id),
         supabase.rpc('list_friends'),
+        fetchAll((from, to) => supabase.from('practice_answers').select('*')
+            .eq('mentee_id', user.id).order('id').range(from, to)),
     ]);
 
     const failed = [
         profile, stats, preferences, enrollments, attendance,
-        attempts, xp, reflections, certificates, friendships,
+        attempts, xp, reflections, certificates, friendships, practiceAnswers,
     ].find((result) => result.error);
 
     if (failed?.error) throw new Error(failed.error.message);
@@ -74,5 +78,6 @@ async function realData() {
         reflections: reflections.data,
         certificates: certificates.data,
         friends: friendships.data,
+        practice_answers: practiceAnswers.data,
     };
 }

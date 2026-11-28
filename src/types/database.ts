@@ -611,6 +611,48 @@ export type Database = {
           },
         ]
       }
+      practice_answers: {
+        Row: {
+          answer: Json
+          answered_at: string
+          id: string
+          is_correct: boolean
+          item_id: string
+          mentee_id: string
+        }
+        Insert: {
+          answer: Json
+          answered_at?: string
+          id?: string
+          is_correct: boolean
+          item_id: string
+          mentee_id: string
+        }
+        Update: {
+          answer?: Json
+          answered_at?: string
+          id?: string
+          is_correct?: boolean
+          item_id?: string
+          mentee_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "practice_answers_item_id_fkey"
+            columns: ["item_id"]
+            isOneToOne: false
+            referencedRelation: "activity_items"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "practice_answers_mentee_id_fkey"
+            columns: ["mentee_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       profiles: {
         Row: {
           avatar_url: string | null
@@ -828,6 +870,14 @@ export type Database = {
         }[]
       }
       check_in: { Args: { p_code: string }; Returns: string }
+      check_practice_answer: {
+        Args: { p_answer: Json; p_item_id: string }
+        Returns: {
+          explanation: string
+          is_correct: boolean
+          solution: Json
+        }[]
+      }
       choose_mentor: { Args: { p_mentor_id: string }; Returns: undefined }
       deactivate_account: { Args: { p_reason?: string }; Returns: undefined }
       finish_attempt: {

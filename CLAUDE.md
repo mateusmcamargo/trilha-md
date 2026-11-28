@@ -24,6 +24,7 @@ Web app mobile first de aprendizado gamificado para o projeto de extensão Menin
 - `src/components/<Nome>/<Nome>.tsx` + `<Nome>.module.scss`
 - Reflexões: `ReflectionForm` (mostra, cria e edita; encontro e trilha) e `RatingInput` (nota de 1 a 5; rótulos em `ratings.ts`). Mensagens de erro em `utils/reflection.ts`
 - Certificados: `RequestCertificateButton` e `SignCertificateButton` (em `components/Button/`); mensagens de erro e `certificatePath` em `utils/certificate.ts`
+- Matrículas: mensagens de erro de `join_edition` e `editionQuery` em `utils/enrollment.ts`. `/team/dashboard/[menteeId]` e `.../trail` aceitam `?edition=<edition_id>` para abrir uma trilha específica (sem ele, a mais recente); a lista "Concluíram a trilha" de `/team/dashboard` usa esse link (`getCompletedMentees`)
 - `src/components/minigames/`: `types.ts` (tipos e registro dos modelos de item), `ActivityPlayer` (fluxo Checar/Continuar/resultado) e uma pasta por modelo com `Player` e `Editor` (hoje só `CompleteCode`). Modelo novo = pasta nova + entrada em `itemTypes` + valor no check de `activity_items.type`
 - `src/utils/`: `menteeData.ts` (`getMenteeData`, `buildTrail`), `teamData.ts` (`getTeamData`), `preferences.ts` (`getPreferences`), `appearance.ts` (tema e animações: cookies + script inline do `layout.tsx`), `dashboardData.ts`, `creatorData.ts`, `mockData.ts`, `mockMode.ts`, `dates.ts`, `getInitials.ts`
 - `src/utils/supabase/`: `client.ts`, `server.ts`, `middleware.ts`, `getSupabase.ts`
@@ -60,7 +61,7 @@ Web app mobile first de aprendizado gamificado para o projeto de extensão Menin
 - Toda mudança de schema é uma migration nova em `supabase/migrations/` (`YYYYMMDDHHMMSS_nome.sql`). Nunca editar migration já aplicada
 - Autorização via RLS. RPCs `security definer` com `set search_path = ''` e `grant execute` explícito
 - Leituras de dados detalhados da mentorada usam `is_mentor_of(mentee_id)`, não `get_my_role() = 'mentor'` (que libera para qualquer mentora). Só use o papel quando o dado for de listagem
-- Matrículas (`enrollments`) não têm policy de update: só mudam por RPC (`join_edition`, `adopt_mentee`, `release_mentee`, `choose_mentor`, `sign_certificate`). Nova mudança de matrícula = nova RPC
+- Matrículas (`enrollments`) não têm policy de update: só mudam por RPC (`join_edition`, `adopt_mentee`, `release_mentee`, `choose_mentor`, `sign_certificate`). Nova mudança de matrícula = nova RPC. Só uma matrícula `active` por mentorada (índice `enrollments_one_active_per_mentee`); a próxima trilha só depois de `sign_certificate`
 - Depois de mudar o schema: `npx supabase db push` e regenerar `src/types/database.ts`
 - A migration de seed cria contas com senha conhecida: `db push` só em projetos de teste
 

@@ -18,7 +18,7 @@ O software agiliza o processo com uma aplicação única com foco em acessibilid
 
 - Login e logout com Supabase Auth, com redirecionamento por perfil (mentorada ou mentora)
 - Cadastro em `/register`, com matrícula na trilha pelo código de acesso
-- Entrada em uma trilha pelo código de acesso, para quem ainda não tem matrícula
+- Entrada em uma trilha pelo código de acesso, para quem não está em nenhuma: uma trilha ativa por vez, e a próxima só depois do certificado assinado
 - Painel da mentorada: trilha, terminal, perfil e configurações
 - Trilha com o minigame "Complete o código" e encontros presenciais com materiais e data
 - Presença nos encontros confirmada pela leitura do QR Code
@@ -36,6 +36,7 @@ O software agiliza o processo com uma aplicação única com foco em acessibilid
     - lista de mentoradas em `/team/mentees`, com adoção e cancelamento de adoção
     - dashboard com o acompanhamento individual de cada mentorada, incluindo as reflexões dela e a assinatura do certificado
     - contagem de certificados para assinar no resumo do painel
+    - lista das mentoradas que concluíram a trilha, com o painel daquela trilha e o certificado
     - criador de atividades: minigames, encontros presenciais, materiais e QR Code de presença
     - configurações em `/team/settings`: perfil, preferências, denúncias de abuso, contatos e páginas sobre
 - Preferências: tema claro, escuro ou do sistema (aplicado antes da página aparecer), animações e efeitos sonoros

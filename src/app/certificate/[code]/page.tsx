@@ -22,7 +22,7 @@ export const metadata: Metadata = {
 
 // public: only signed certificates come back
 async function loadCertificate(code: string) {
-    if (isMockMode) return { certificate: mockCertificate, loggedIn: true };
+    if (isMockMode) return { certificate: mockCertificate, backHref: '/trail' };
 
     const supabase = await createClient();
 
@@ -33,12 +33,17 @@ async function loadCertificate(code: string) {
 
     if (error) throw new Error(error.message);
 
-    return { certificate: data[0], loggedIn: !!user };
+    if (!user) return { certificate: data[0], backHref: null };
+
+    // her own profile (RLS allows it): mentors go back to their dashboard
+    const { data: profile } = await supabase.from('profiles').select('role').eq('id', user.id).maybeSingle();
+
+    return { certificate: data[0], backHref: profile?.role === 'mentor' ? '/team/dashboard' : '/trail' };
 }
 
 export default async function CertificatePage({ params }: { params: Promise<{ code: string }> }) {
     const { code } = await params;
-    const { certificate, loggedIn } = await loadCertificate(code);
+    const { certificate, backHref } = await loadCertificate(code);
 
     if (!certificate) notFound();
 
@@ -53,8 +58,8 @@ export default async function CertificatePage({ params }: { params: Promise<{ co
             <div className={styles.actions}>
                 <PrintButton/>
 
-                {loggedIn && (
-                    <Button href='/trail' icon={ArrowLeft} fullWidth>
+                {backHref && (
+                    <Button href={backHref} icon={ArrowLeft} fullWidth>
                         Voltar
                     </Button>
                 )}

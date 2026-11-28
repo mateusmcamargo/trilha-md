@@ -22,6 +22,9 @@ O software agiliza o processo com uma aplicação única com foco em acessibilid
 - Painel da mentorada: trilha, terminal, perfil e configurações
 - Trilha com o minigame "Complete o código" e encontros presenciais com materiais e data
 - Presença nos encontros confirmada pela leitura do QR Code
+- Materiais: os conteúdos dos encontros com presença, de todas as trilhas, em `/files`
+- Progresso: a mentorada acompanha XP, ofensiva, presença, atividades e certificado de cada trilha em `/progress`
+- Praticar: em `/practice`, a mentorada refaz atividades concluídas e revisa os erros, sem ganhar nem perder XP
 - Reflexões da mentorada (nota e texto): uma por encontro com presença e uma ao concluir a trilha
 - Certificado da trilha: a mentorada pede depois da reflexão, a mentora responsável assina (o que encerra a trilha) e a página pública `/certificate/[code]` serve para conferir o certificado e salvar em PDF
 - Escolha da mentora pela mentorada, no perfil, quando a matrícula ainda não tem mentora
@@ -139,7 +142,10 @@ Abra [http://localhost:3000](http://localhost:3000) no navegador.
 6. Reflexão da trilha: depois de concluir todas as atividades da trilha, use **Conte como foi** na tela da trilha.
 7. Como mentora responsável: abra o dashboard da mentorada e confira a seção **Reflexões**.
 8. Certificado: como mentorada com a reflexão da trilha salva, use **Pedir certificado** na tela da trilha. Como mentora responsável, use **Assinar certificado** no dashboard dela. Depois, abra **Ver certificado** e use **Salvar em PDF**. A assinatura encerra a matrícula e não tem como desfazer pelo app.
-9. Faça logout.
+9. Materiais: como mentorada, abra a aba **Materiais**. Encontros com presença mostram os materiais; os outros avisam por que não há nada para abrir.
+10. Progresso: abra a aba **Progresso** e compare os números com o painel da mentora. Com mais de uma trilha, troque pelo seletor no topo.
+11. Praticar: faça uma atividade da trilha errando um item. Na aba **Praticar**, use **Revisar** e acerte para o item sair da revisão. O XP não muda.
+12. Faça logout.
 
 ### Contas de acesso padrão
 
@@ -212,6 +218,9 @@ src/
 │   │   ├── trail/        # trilha (ou entrada por código), atividades, encontros e reflexão da trilha
 │   │   ├── checkin/      # destino do QR Code de presença
 │   │   ├── terminal/     # terminal de código
+│   │   ├── files/        # materiais dos encontros
+│   │   ├── progress/     # progresso em cada trilha
+│   │   ├── practice/     # prática de atividades e revisão de erros
 │   │   ├── profile/      # perfil
 │   │   └── settings/     # configurações (sem a Navbar)
 │   ├── team/             # área da mentora (dashboard, mentoradas, criador, perfil e configurações)

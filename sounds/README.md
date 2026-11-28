@@ -10,7 +10,9 @@ Estilo minimalista e moderno, na linha do Duolingo: marimba suave, sinos e sopro
 
 ## No app
 
-Os sons em uso foram copiados para `public/sounds/` com nomes curtos (`click.mp3`, `tap.mp3`, `toggle-on.mp3`, `toggle-off.mp3`, `correct.mp3`, `wrong.mp3`, `xp.mp3`, `level-up.mp3`) e tocam pelo `src/components/SoundProvider/SoundProvider.tsx`. Para trocar um som, copie outra variante por cima do arquivo em `public/sounds/`.
+Só os minigames têm som (inclusive a pré-visualização da mentora). O resto do app é silencioso.
+
+Os sons em uso foram copiados para `public/sounds/` com nomes curtos (`click.mp3`, `tap.mp3`, `correct.mp3`, `wrong.mp3`, `xp.mp3`, `level-up.mp3`) e tocam pelo `src/components/SoundProvider/SoundProvider.tsx`. Para trocar um som, copie outra variante por cima do arquivo em `public/sounds/`.
 
 Como funciona:
 

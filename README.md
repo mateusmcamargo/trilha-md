@@ -22,6 +22,7 @@ O software agiliza o processo com uma aplicação única com foco em acessibilid
 - Painel da mentorada: trilha, terminal, perfil e configurações
 - Trilha com o minigame "Complete o código" e encontros presenciais com materiais e data
 - Presença nos encontros confirmada pela leitura do QR Code
+- Reflexões da mentorada (nota e texto): uma por encontro com presença e uma ao concluir a trilha
 - Escolha da mentora pela mentorada, no perfil, quando a matrícula ainda não tem mentora
 - Configurações da mentorada:
     - edição do perfil, exportação dos dados (JSON) e desativação da conta
@@ -32,11 +33,11 @@ O software agiliza o processo com uma aplicação única com foco em acessibilid
     - páginas sobre o projeto, o app e os dados guardados
 - Área da mentora em `/team`:
     - lista de mentoradas em `/team/mentees`, com adoção e cancelamento de adoção
-    - dashboard com o acompanhamento individual de cada mentorada
+    - dashboard com o acompanhamento individual de cada mentorada, incluindo as reflexões dela
     - criador de atividades: minigames, encontros presenciais, materiais e QR Code de presença
     - configurações em `/team/settings`: perfil, preferências, denúncias de abuso, contatos e páginas sobre
 - Preferências: tema claro, escuro ou do sistema (aplicado antes da página aparecer), animações e efeitos sonoros
-- Efeitos sonoros próprios, gerados por síntese (`sounds/`): cliques, toques, switches, resposta certa e errada e fim de atividade
+- Efeitos sonoros próprios nos minigames, gerados por síntese (`sounds/`): cliques, toques, resposta certa e errada e fim de atividade
 - App instalável no celular (PWA)
 - Skeletons de carregamento em todas as telas que buscam dados
 - Modo demonstração com dados mockados, com uma chave para visualizar os skeletons
@@ -131,7 +132,10 @@ Abra [http://localhost:3000](http://localhost:3000) no navegador.
 2. Como mentorada: abra a trilha e navegue pelos nós, depois o perfil e as configurações.
 3. Como mentora: o login abre o painel em `/team/dashboard`. Em `/team/mentees`, adote uma mentorada sem mentora e depois cancele a adoção.
 4. Como mentorada sem mentora (ex.: Rebeca): no perfil, aba **Mentoras**, use **Escolher mentora**.
-5. Faça logout.
+5. Reflexão do encontro: como mentorada com presença confirmada, abra o encontro na trilha e preencha **Sua avaliação**.
+6. Reflexão da trilha: depois de concluir todas as atividades da trilha, use **Conte como foi** na tela da trilha.
+7. Como mentora responsável: abra o dashboard da mentorada e confira a seção **Reflexões**.
+8. Faça logout.
 
 ### Contas de acesso padrão
 
@@ -175,7 +179,7 @@ Código de acesso da edição de teste (`Dandelion`): `MD2026`
 | React                        | 19.2.8         | https://react.dev                    |
 | TypeScript                   | 5              | https://www.typescriptlang.org       |
 | Sass                         | 1.105.1        | https://sass-lang.com                |
-| lucide-react                 | 1.47.0         | https://lucide.dev                   |
+| lucide-react                 | 1.61.0         | https://lucide.dev                   |
 | Supabase (Auth + PostgreSQL) | plano gratuito | https://supabase.com                 |
 | Supabase CLI                 | 2.121.0        | https://supabase.com/docs/guides/cli |
 
@@ -200,11 +204,12 @@ public/                   # arquivos públicos de recurso
 src/
 ├── app/
 │   ├── (mentee)/         # área da mentorada (route group, não entra na URL)
-│   │   ├── trail/        # trilha, ou entrada por código se não houver matrícula
+│   │   ├── trail/        # trilha (ou entrada por código), atividades, encontros e reflexão da trilha
+│   │   ├── checkin/      # destino do QR Code de presença
 │   │   ├── terminal/     # terminal de código
 │   │   ├── profile/      # perfil
 │   │   └── settings/     # configurações (sem a Navbar)
-│   ├── team/             # área da mentora (/team, /team/dashboard, /team/mentees)
+│   ├── team/             # área da mentora (dashboard, mentoradas, criador, perfil e configurações)
 │   ├── login/            # login (Supabase Auth)
 │   ├── register/         # cadastro (Supabase Auth)
 │   ├── styles/           # globals.css, tokens de cor e semantics.css

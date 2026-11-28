@@ -7,6 +7,7 @@ import type { Database, Tables } from '#/types/database';
 import { dayInSaoPaulo, todayInSaoPaulo, yesterdayInSaoPaulo } from './dates';
 import { mockRows } from './mockData';
 import { isMockMode } from './mockMode';
+import { fetchAll } from './supabase/fetchAll';
 import { createClient } from './supabase/server';
 
 type Functions = Database['public']['Functions'];
@@ -71,6 +72,19 @@ export function eventStatus(startsAt: string, attended: boolean): EventStatus {
     const day = dayInSaoPaulo(startsAt);
     const today = todayInSaoPaulo();
     return day === today ? 'today' : day > today ? 'upcoming' : 'missed';
+}
+
+// files, progress and practice cover the trails still open to her
+export const isOpenTrail = ({ status }: { status: string }) => status === 'active' || status === 'completed';
+
+// for sort(): only moves the active trail to the top of a newest-first list
+export const activeFirst = (a: { status: string }, b: { status: string }) =>
+    Number(b.status === 'active') - Number(a.status === 'active');
+
+// best attempt of one activity: same order as xp_entries, then by right answers
+export function bestAttempt<T extends Pick<Tables<'attempts'>, 'xp' | 'correct_count'>>(attempts: T[]): T | undefined {
+    return [...attempts].sort((a, b) =>
+        (b.xp ?? 0) - (a.xp ?? 0) || (b.correct_count ?? 0) - (a.correct_count ?? 0))[0];
 }
 
 // shared with the mentor's view of the mentee's trail (dashboardData.ts)
@@ -166,6 +180,7 @@ export function buildMenteeData(rows: MenteeRows) {
 
     return {
         user: {
+            id: profile.id,
             name: profile.full_name,
             username: profile.username,
             role: profile.role,
@@ -183,6 +198,8 @@ export function buildMenteeData(rows: MenteeRows) {
             : null,
         trailItems,
         trailProgress,
+        // in-person activities with her presence, in every trail
+        attendedIds,
         trailCompleted: trailItems.length > 0 && trailProgress === 100,
         trailReflection: reflections.find((row) => !row.activity_id) ?? null,
         eventReflections: reflections.filter((row) => row.activity_id),
@@ -216,6 +233,7 @@ export function buildMenteeData(rows: MenteeRows) {
         // every trail she joined, newest first (settings > trails)
         enrollments: enrollments.map((enrollment) => ({
             id: enrollment.id,
+            editionId: enrollment.edition_id,
             name: enrollment.editions.name,
             subtitle: enrollment.editions.subtitle,
             status: enrollment.status,
@@ -249,9 +267,10 @@ export const getMenteeData = cache(async () => {
             .order('enrolled_at', { ascending: false }),
         supabase.from('attendance').select('activity_id')
             .eq('mentee_id', user.id).eq('status', 'presente'),
-        supabase.from('attempts')
+        fetchAll((from, to) => supabase.from('attempts')
             .select('activity_id, finished_at, correct_count, total_count, attempt_answers(count)')
-            .eq('mentee_id', user.id),
+            .eq('mentee_id', user.id)
+            .order('id').range(from, to)),
         supabase.from('xp_entries').select('edition_id, xp').eq('mentee_id', user.id),
         supabase.from('certificates').select('edition_id, certificate_code, status, signed_at')
             .eq('mentee_id', user.id),

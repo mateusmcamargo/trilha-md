@@ -6,7 +6,7 @@ import StatCardSkeleton from '#/components/StatCard/StatCardSkeleton';
 
 import styles from './page.module.scss';
 
-// shown at once on navigation, while getDashboardOverview loads
+// shown at once on navigation, while getDashboardOverview and getCompletedMentees load
 export default function DashboardLoading() {
     return (
         <>
@@ -29,6 +29,11 @@ export default function DashboardLoading() {
                 <section className={styles.section} aria-hidden='true'>
                     <h2>Suas mentoradas</h2>
                     <DataListSkeleton columns={['Nome', 'Presença', 'Ações']}/>
+                </section>
+
+                <section className={styles.section} aria-hidden='true'>
+                    <h2>Concluíram a trilha</h2>
+                    <DataListSkeleton columns={['Nome', 'Ações']} rows={3}/>
                 </section>
             </main>
         </>

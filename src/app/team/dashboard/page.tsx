@@ -2,10 +2,11 @@ import type { Metadata } from 'next';
 
 import { Award, Flame, Settings, Sparkles, UserRoundCheck, UsersRound } from 'lucide-react';
 
+import CompletedMentees from '#/components/DashboardMentees/CompletedMentees';
 import DashboardMentees from '#/components/DashboardMentees/DashboardMentees';
 import PageHeader from '#/components/Header/PageHeader';
 import StatCard from '#/components/StatCard/StatCard';
-import { getDashboardOverview } from '#/utils/dashboardData';
+import { getCompletedMentees, getDashboardOverview } from '#/utils/dashboardData';
 import { isSkeletonPreview } from '#/utils/skeletonPreview';
 
 import DashboardLoading from './loading';
@@ -20,7 +21,10 @@ export default async function DashboardPage() {
     // demo mode with the data turned off
     if (await isSkeletonPreview()) return <DashboardLoading/>;
 
-    const { mentees, xpTotal, averageRate, withoutStreak, toSign } = await getDashboardOverview();
+    const [{ mentees, xpTotal, averageRate, withoutStreak, toSign }, completed] = await Promise.all([
+        getDashboardOverview(),
+        getCompletedMentees(),
+    ]);
 
     return (
         <>
@@ -50,6 +54,12 @@ export default async function DashboardPage() {
                     <h2 id='mentees-title'>Suas mentoradas</h2>
 
                     <DashboardMentees mentees={mentees}/>
+                </section>
+
+                <section className={styles.section} aria-labelledby='completed-title'>
+                    <h2 id='completed-title'>Concluíram a trilha</h2>
+
+                    <CompletedMentees mentees={completed}/>
                 </section>
             </main>
         </>

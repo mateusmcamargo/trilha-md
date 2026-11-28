@@ -107,6 +107,24 @@ function buildMenteesData(
 
 export type MenteeItem = ReturnType<typeof buildMenteesData>['all'][number];
 
+// avatar_url holds the path in the private bucket: sign all urls at once (path -> url)
+export async function signAvatarUrls(
+    supabase: Awaited<ReturnType<typeof createClient>>,
+    avatarPaths: (string | null | undefined)[],
+) {
+    const paths = [...new Set(avatarPaths.filter((path): path is string => !!path))];
+    const avatarUrls = new Map<string, string>();
+
+    if (paths.length) {
+        const { data: signed } = await supabase.storage.from('avatars').createSignedUrls(paths, 3600);
+        signed?.forEach(({ path, signedUrl }) => {
+            if (path && signedUrl) avatarUrls.set(path, signedUrl);
+        });
+    }
+
+    return avatarUrls;
+}
+
 export const getMenteesData = cache(async () => {
     if (isMockMode) {
         return buildMenteesData(mentorProfile.id, mockMenteeRows, mockXpRows, new Map());
@@ -138,20 +156,10 @@ export const getMenteesData = cache(async () => {
     if (mentees.error) throw new Error(mentees.error.message);
     if (xp.error) throw new Error(xp.error.message);
 
-    // avatar_url holds the path in the private bucket: sign all urls at once
-    const paths = [...new Set(mentees.data.flatMap((row) => [
+    const avatarUrls = await signAvatarUrls(supabase, mentees.data.flatMap((row) => [
         row.avatar_url,
         ...row.enrollments.map((enrollment) => enrollment.mentor?.avatar_url),
-    ]).filter((path): path is string => !!path))];
-
-    const avatarUrls = new Map<string, string>();
-
-    if (paths.length) {
-        const { data: signed } = await supabase.storage.from('avatars').createSignedUrls(paths, 3600);
-        signed?.forEach(({ path, signedUrl }) => {
-            if (path && signedUrl) avatarUrls.set(path, signedUrl);
-        });
-    }
+    ]));
 
     return buildMenteesData(user.id, mentees.data, xp.data, avatarUrls);
 });

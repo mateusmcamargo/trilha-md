@@ -12,12 +12,14 @@ import { SignCertificateButton } from '#/components/Button/SignCertificateButton
 import ContributionCalendar from '#/components/ContributionCalendar/ContributionCalendar';
 import PageHeader from '#/components/Header/PageHeader';
 import { ratingText } from '#/components/RatingInput/ratings';
+import settingsStyles from '#/components/Settings/Settings.module.scss';
 import StatCard from '#/components/StatCard/StatCard';
 import XpChart from '#/components/XpChart/XpChart';
 import XpDailyChart from '#/components/XpDailyChart/XpDailyChart';
 import { certificatePath } from '#/utils/certificate';
 import { getMenteeDashboard } from '#/utils/dashboardData';
 import { formatDate as formatTimestamp, todayInSaoPaulo } from '#/utils/dates';
+import { editionQuery } from '#/utils/enrollment';
 import { isSkeletonPreview } from '#/utils/skeletonPreview';
 
 import MenteeDashboardLoading from './loading';
@@ -44,12 +46,20 @@ const dayCount = (count: number) => `${count} ${count === 1 ? 'dia' : 'dias'}`;
 const formatDate = (date: string) =>
     new Date(`${date}T12:00:00`).toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' });
 
-export default async function MenteeDashboardPage({ params }: { params: Promise<{ menteeId: string }> }) {
+interface MenteeDashboardPageProps {
+    params: Promise<{ menteeId: string }>;
+    // opens one specific trail; without it, the most recent one
+    searchParams: Promise<{ edition?: string | string[] }>;
+}
+
+export default async function MenteeDashboardPage({ params, searchParams }: MenteeDashboardPageProps) {
     // demo mode with the data turned off
     if (await isSkeletonPreview()) return <MenteeDashboardLoading/>;
 
     const { menteeId } = await params;
-    const data = await getMenteeDashboard(menteeId);
+    const { edition } = await searchParams;
+    const editionId = typeof edition === 'string' ? edition : undefined;
+    const data = await getMenteeDashboard(menteeId, editionId);
 
     const { mentee } = data;
     const firstName = mentee.name.trim().split(/\s+/)[0];
@@ -69,10 +79,25 @@ export default async function MenteeDashboardPage({ params }: { params: Promise<
                     <div className={styles.name}>
                         <h2>{mentee.name}</h2>
                         <span>@{mentee.username}</span>
-                        <span>{mentee.trailName ?? 'Sem trilha'}</span>
+                        <span>
+                            {mentee.trailName ?? 'Sem trilha'}
+                            {mentee.trailCompleted && (
+                                <>
+                                    {' '}
+                                    <span className={`${settingsStyles.tag} ${settingsStyles.muted}`}>
+                                        Trilha concluída
+                                    </span>
+                                </>
+                            )}
+                        </span>
                     </div>
 
-                    <Button href={`/team/dashboard/${mentee.id}/trail`} variant='gold' icon={Route} fullWidth>
+                    <Button
+                        href={`/team/dashboard/${mentee.id}/trail${editionQuery(editionId)}`}
+                        variant='gold'
+                        icon={Route}
+                        fullWidth
+                    >
                         Ver Trilha
                     </Button>
 

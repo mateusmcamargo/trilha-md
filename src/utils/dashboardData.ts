@@ -5,10 +5,10 @@ import type { Tables } from '#/types/database';
 
 import { dayInSaoPaulo, todayInSaoPaulo, yesterdayInSaoPaulo } from './dates';
 import { buildTrail, type ReflectionRow, type TrailActivity, type TrailAttempt } from './menteeData';
-import { mockDashboardInput, mockOverviewRates } from './mockData';
+import { mockCompletedRows, mockDashboardInput, mockOverviewRates, mockSignedCertificates } from './mockData';
 import { isMockMode } from './mockMode';
 import { createClient } from './supabase/server';
-import { getMenteesData } from './teamData';
+import { getMenteesData, signAvatarUrls } from './teamData';
 
 // what the query returns (or the mock): the builder below only does the math
 export interface DashboardInput {
@@ -16,7 +16,9 @@ export interface DashboardInput {
     avatarUrl: string | null;
     trailName: string | null;
     trailSubtitle: string | null;
-    // remote and in-person activities of the active (or last completed) trail
+    // her certificate was signed: the enrollment is completed
+    trailCompleted: boolean;
+    // remote and in-person activities of the requested trail (default: the most recent one)
     activities: TrailActivity[];
     attendance: Pick<Tables<'attendance'>, 'activity_id' | 'status' | 'checked_in_at'>[];
     reflections: ReflectionRow[];
@@ -25,7 +27,7 @@ export interface DashboardInput {
     xpEntries: Pick<Tables<'xp_entries'>, 'xp' | 'earned_at'>[];
     stats: Pick<Tables<'user_stats'>, 'streak_days' | 'last_active_on'> | null;
     certificate: { id: string; status: string; code: string } | null;
-    // xp of every trail she took (xpEntries above is only the active one)
+    // xp of every trail she took (xpEntries above is only the one on screen)
     xpAllTrails: number;
 }
 
@@ -152,6 +154,7 @@ function buildDashboard(input: DashboardInput) {
             username: input.mentee.username,
             avatarUrl: input.avatarUrl,
             trailName: input.trailName,
+            trailCompleted: input.trailCompleted,
         },
         xpTrail: accumulated,
         xpAllTrails: input.xpAllTrails,
@@ -200,10 +203,11 @@ function buildDashboard(input: DashboardInput) {
 
 export type MenteeDashboard = ReturnType<typeof buildDashboard>;
 
-// shared by the dashboard and the mentee's trail: only the responsible mentor gets the data
-const loadDashboardInput = cache(async (menteeId: string): Promise<DashboardInput> => {
+// shared by the dashboard and the mentee's trail: only the responsible mentor gets the data.
+// Without an edition, it loads the most recent trail
+const loadDashboardInput = cache(async (menteeId: string, edition?: string): Promise<DashboardInput> => {
     if (isMockMode) {
-        const input = mockDashboardInput(menteeId);
+        const input = mockDashboardInput(menteeId, edition);
         if (!input) notFound();
         return input;
     }
@@ -215,12 +219,16 @@ const loadDashboardInput = cache(async (menteeId: string): Promise<DashboardInpu
 
     // only the responsible mentor (RLS also guarantees it);
     // a signed certificate completes the enrollment, and the page stays available
-    const { data: enrollment, error } = await supabase
+    let query = supabase
         .from('enrollments')
-        .select('edition_id, editions(name, subtitle)')
+        .select('edition_id, status, editions(name, subtitle)')
         .eq('mentee_id', menteeId)
         .eq('mentor_id', user.id)
-        .in('status', ['active', 'completed'])
+        .in('status', ['active', 'completed']);
+
+    if (edition) query = query.eq('edition_id', edition);
+
+    const { data: enrollment, error } = await query
         .order('enrolled_at', { ascending: false })
         .limit(1)
         .maybeSingle();
@@ -250,7 +258,7 @@ const loadDashboardInput = cache(async (menteeId: string): Promise<DashboardInpu
         supabase.from('user_stats').select('streak_days, last_active_on').eq('profile_id', menteeId).maybeSingle(),
         supabase.from('certificates').select('id, status, certificate_code')
             .eq('mentee_id', menteeId).eq('edition_id', editionId).maybeSingle(),
-        // every trail, not only the active one: total xp
+        // every trail, not only the one on screen: total xp
         supabase.from('xp_entries').select('edition_id, xp, earned_at').eq('mentee_id', menteeId),
     ]);
 
@@ -273,6 +281,7 @@ const loadDashboardInput = cache(async (menteeId: string): Promise<DashboardInpu
         avatarUrl,
         trailName: enrollment.editions?.name ?? null,
         trailSubtitle: enrollment.editions?.subtitle ?? null,
+        trailCompleted: enrollment.status === 'completed',
         activities: activities.data!.map(({ activity_items, ...activity }) => ({
             ...activity,
             itemCount: activity_items[0]?.count ?? 0,
@@ -295,12 +304,12 @@ const loadDashboardInput = cache(async (menteeId: string): Promise<DashboardInpu
     };
 });
 
-export const getMenteeDashboard = cache(async (menteeId: string) =>
-    buildDashboard(await loadDashboardInput(menteeId)));
+export const getMenteeDashboard = cache(async (menteeId: string, edition?: string) =>
+    buildDashboard(await loadDashboardInput(menteeId, edition)));
 
 // same trail the mentee sees in /trail, built from her attempts and presences
-export const getMenteeTrail = cache(async (menteeId: string) => {
-    const input = await loadDashboardInput(menteeId);
+export const getMenteeTrail = cache(async (menteeId: string, edition?: string) => {
+    const input = await loadDashboardInput(menteeId, edition);
 
     const presentIds = new Set(input.attendance
         .filter((row) => row.status === 'presente')
@@ -376,3 +385,77 @@ export const getDashboardOverview = cache(async () => {
 });
 
 export type DashboardMentee = Awaited<ReturnType<typeof getDashboardOverview>>['mentees'][number];
+
+// what the queries of the completed list return (or the mock)
+export interface CompletedRow extends Pick<Tables<'enrollments'>, 'id' | 'mentee_id' | 'edition_id'> {
+    editions: Pick<Tables<'editions'>, 'name'> | null;
+    mentee: Pick<Tables<'profiles'>, 'full_name' | 'username' | 'avatar_url' | 'deleted_at'>;
+}
+
+export type SignedCertificateRow = Pick<
+    Tables<'certificates'>, 'mentee_id' | 'edition_id' | 'certificate_code' | 'signed_at'
+>;
+
+// one item per completed trail: the same mentee can show up more than once
+function buildCompletedMentees(
+    rows: CompletedRow[],
+    certificates: SignedCertificateRow[],
+    avatarUrls: Map<string, string>,
+) {
+    return rows
+        // deactivated accounts stay out, as in the other lists
+        .filter((row) => !row.mentee.deleted_at)
+        .map((row) => {
+            const certificate = certificates.find((item) =>
+                item.mentee_id === row.mentee_id && item.edition_id === row.edition_id);
+
+            return {
+                enrollmentId: row.id,
+                id: row.mentee_id,
+                name: row.mentee.full_name,
+                username: row.mentee.username,
+                avatarUrl: row.mentee.avatar_url ? avatarUrls.get(row.mentee.avatar_url) ?? null : null,
+                editionId: row.edition_id,
+                trailName: row.editions?.name ?? null,
+                signedAt: certificate?.signed_at ?? null,
+                certificateCode: certificate?.certificate_code ?? null,
+            };
+        })
+        // newest signature first, then by name
+        .sort((a, b) => (b.signedAt ?? '').localeCompare(a.signedAt ?? '')
+            || a.name.localeCompare(b.name, 'pt-BR'));
+}
+
+export type CompletedMentee = ReturnType<typeof buildCompletedMentees>[number];
+
+// mentees who completed a trail with the logged mentor
+export const getCompletedMentees = cache(async () => {
+    if (isMockMode) return buildCompletedMentees(mockCompletedRows, mockSignedCertificates, new Map());
+
+    const supabase = await createClient();
+
+    const { data: { user } } = await supabase.auth.getUser();
+    if (!user) redirect('/login');
+
+    const [enrollments, certificates] = await Promise.all([
+        supabase.from('enrollments')
+            .select(`
+                id, mentee_id, edition_id,
+                editions(name),
+                mentee:profiles!enrollments_mentee_id_fkey(full_name, username, avatar_url, deleted_at)
+            `)
+            .eq('mentor_id', user.id)
+            .eq('status', 'completed'),
+        supabase.from('certificates')
+            .select('mentee_id, edition_id, certificate_code, signed_at')
+            .eq('mentor_id', user.id)
+            .eq('status', 'signed'),
+    ]);
+
+    if (enrollments.error) throw new Error(enrollments.error.message);
+    if (certificates.error) throw new Error(certificates.error.message);
+
+    const avatarUrls = await signAvatarUrls(supabase, enrollments.data.map((row) => row.mentee.avatar_url));
+
+    return buildCompletedMentees(enrollments.data, certificates.data, avatarUrls);
+});

@@ -3,7 +3,7 @@ import type { Database, Tables } from '#/types/database';
 
 import { todayInSaoPaulo } from './dates';
 import type { MenteeRows } from './menteeData';
-import type { DashboardInput } from './dashboardData';
+import type { CompletedRow, DashboardInput, SignedCertificateRow } from './dashboardData';
 import type { MenteeRow, XpRow } from './teamData';
 
 // demo mode data, same format as database (src/types/database.ts)
@@ -246,7 +246,26 @@ export const mockOverviewRates: Record<string, number | null> = {
     [profileId]: 88,
 };
 
-export function mockDashboardInput(menteeId: string): DashboardInput | null {
+// a trail Anne completed with Maria before the current one
+const completedEditionId = 'mock-edition-completed';
+const completedTrailName = 'Primeiros passos';
+
+export const mockCompletedRows: CompletedRow[] = [{
+    id:         'mock-enrollment-completed',
+    mentee_id:  profileId,
+    edition_id: completedEditionId,
+    editions:   { name: completedTrailName },
+    mentee:     { full_name: profile.full_name, username: profile.username, avatar_url: null, deleted_at: null },
+}];
+
+export const mockSignedCertificates: SignedCertificateRow[] = [{
+    mentee_id:        profileId,
+    edition_id:       completedEditionId,
+    certificate_code: 'DEMO-0000-0000',
+    signed_at:        at(140, 17),
+}];
+
+export function mockDashboardInput(menteeId: string, requestedEditionId?: string): DashboardInput | null {
     if (menteeId !== profileId) return null;
 
     // irregular dates and scores, so the charts vary; the last activities are still to come
@@ -278,12 +297,16 @@ export function mockDashboardInput(menteeId: string): DashboardInput | null {
             .map((row) => ({ xp: 20, earned_at: row.checked_in_at })),
     ];
 
+    // the completed trail reuses the numbers of the current one: demo only
+    const completed = requestedEditionId === completedEditionId;
+
     return {
         mentee:    { id: profileId, full_name: profile.full_name, username: profile.username, avatar_url: null },
         avatarUrl: null,
-        trailName:     edition.name,
-        trailSubtitle: edition.subtitle,
-        activities:    trailActivities,
+        trailName:      completed ? completedTrailName : edition.name,
+        trailSubtitle:  edition.subtitle,
+        trailCompleted: completed,
+        activities:     trailActivities,
         attendance,
         attempts: [
             ...finished,
@@ -305,7 +328,9 @@ export function mockDashboardInput(menteeId: string): DashboardInput | null {
             },
         ],
         stats:             { streak_days: 9, last_active_on: todayInSaoPaulo() },
-        certificate:       null,
+        certificate:       completed
+            ? { id: 'mock-certificate', status: 'signed', code: mockSignedCertificates[0].certificate_code }
+            : null,
     };
 }
 

@@ -17,6 +17,14 @@ div.details {
         color: var(--color-text-primary);
     }
 
+    /* completed list: trail and signature date under the name */
+    span.info {
+        font-size: 1.2rem;
+        font-weight: 700;
+        line-height: 1.3;
+        color: var(--color-text-secondary);
+    }
+
     div.stats {
         display: flex;
         gap: .2rem .4rem;
@@ -53,6 +61,13 @@ div.details {
 div.actions {
     display: flex;
     justify-content: flex-end;
+
+    /* completed list: two buttons, one above the other to leave room for the name */
+    &.stacked {
+        flex-direction: column;
+        align-items: flex-end;
+        gap: .8rem;
+    }
 }
 
 span.muted {

@@ -32,6 +32,7 @@ export default function PanelShell({ role, initials, skeletonPreview, appearance
     const hideNavbar = pathname === settingsPath || pathname.startsWith(`${settingsPath}/`)
         // inside an activity: only the header
         || pathname.startsWith('/trail/')
+        || pathname.startsWith('/practice/')
         || pathname.startsWith('/checkin/')
         // editing an activity
         || pathname.startsWith('/team/create/');

@@ -3,7 +3,7 @@
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 
-import { CircleCheck, CircleX, Pencil, RotateCcw, Route, Sparkles } from 'lucide-react';
+import { CircleCheck, CircleX, Dumbbell, Pencil, RotateCcw, Route, Sparkles } from 'lucide-react';
 
 import { Button } from '#/components/Button/Button';
 import FormError from '#/components/FormError/FormError';
@@ -19,7 +19,8 @@ import {
 import styles from './ActivityPlayer.module.scss';
 
 interface ActivityPlayerProps {
-    activityId: string;
+    // not used in practice
+    activityId?: string;
     points: number;
     items: ActivityItem[];
     // with the answer key the correction runs here: demo mode and the mentor's preview
@@ -28,6 +29,10 @@ interface ActivityPlayerProps {
     backHref?: string;
     // mentor's preview: "Voltar ao editor" instead of the link
     onExit?: () => void;
+    // redoing finished activities: no attempt and no xp
+    practice?: boolean;
+    // result heading when the score is below 100%
+    doneTitle?: string;
 }
 
 interface Checked {
@@ -42,7 +47,9 @@ interface Result {
     xp: number;
 }
 
-export default function ActivityPlayer({ activityId, points, items, solutions, backHref, onExit }: ActivityPlayerProps) {
+export default function ActivityPlayer({
+    activityId, points, items, solutions, backHref, onExit, practice, doneTitle = 'Atividade concluída!',
+}: ActivityPlayerProps) {
     const router = useRouter();
     const supabase = solutions ? null : getSupabase();
     const play = useSound();
@@ -53,12 +60,12 @@ export default function ActivityPlayer({ activityId, points, items, solutions, b
     const [checked,   setChecked]   = useState<Checked | null>(null);
     const [correct,   setCorrect]   = useState<number>(0);
     const [result,    setResult]    = useState<Result | null>(null);
-    const [loading,   setLoading]   = useState<boolean>(!solutions);
+    const [loading,   setLoading]   = useState<boolean>(!solutions && !practice);
     const [error,     setError]     = useState<string | null>(null);
 
     // opens (or resumes) the attempt and skips the items already answered
     useEffect(() => {
-        if (!supabase) return;
+        if (!supabase || practice || !activityId) return;
         let ignore = false;
 
         (async () => {
@@ -96,7 +103,7 @@ export default function ActivityPlayer({ activityId, points, items, solutions, b
         })();
 
         return () => { ignore = true; };
-    }, [supabase, activityId, items]);
+    }, [supabase, practice, activityId, items]);
 
     const item = items[index];
     const isLast = index === items.length - 1;
@@ -113,14 +120,13 @@ export default function ActivityPlayer({ activityId, points, items, solutions, b
             return;
         }
 
-        if (!supabase || !attemptId) return;
+        if (!supabase || (!practice && !attemptId)) return;
         setLoading(true);
 
-        const { data, error: checkError } = await supabase.rpc('check_answer', {
-            p_attempt_id: attemptId,
-            p_item_id: item.id,
-            p_answer: { blanks: answer.blanks },
-        });
+        const args = { p_item_id: item.id, p_answer: { blanks: answer.blanks } };
+        const { data, error: checkError } = attemptId
+            ? await supabase.rpc('check_answer', { ...args, p_attempt_id: attemptId })
+            : await supabase.rpc('check_practice_answer', args);
 
         setLoading(false);
         const row = data?.[0];
@@ -151,6 +157,9 @@ export default function ActivityPlayer({ activityId, points, items, solutions, b
             return;
         }
 
+        // practice ends here: there is no attempt to close
+        if (practice) return finish({ correct, total: items.length, xp: 0 });
+
         if (solutions) {
             return finish({ correct, total: items.length, xp: Math.round((points * correct) / items.length) });
         }
@@ -176,7 +185,7 @@ export default function ActivityPlayer({ activityId, points, items, solutions, b
         setChecked(null);
         setCorrect(0);
         setResult(null);
-        if (!solutions) {
+        if (!solutions && !practice && activityId) {
             // a new attempt: start_attempt opens it since the last one is finished
             setLoading(true);
             supabase?.rpc('start_attempt', { p_activity_id: activityId }).then(({ data, error: startError }) => {
@@ -192,7 +201,7 @@ export default function ActivityPlayer({ activityId, points, items, solutions, b
 
         return (
             <section className={styles.result} aria-labelledby='result-title' data-sound-area>
-                <h2 id='result-title'>{score === 100 ? 'Perfeito!' : 'Atividade concluída!'}</h2>
+                <h2 id='result-title'>{score === 100 ? 'Perfeito!' : doneTitle}</h2>
 
                 <dl className={styles.scores}>
                     <div>
@@ -203,21 +212,35 @@ export default function ActivityPlayer({ activityId, points, items, solutions, b
                         <dt>Nota</dt>
                         <dd>{score}%</dd>
                     </div>
-                    <div className={styles.xp}>
-                        <dt>XP</dt>
-                        <dd><Sparkles aria-hidden='true'/>+{result.xp}</dd>
-                    </div>
+                    {!practice && (
+                        <div className={styles.xp}>
+                            <dt>XP</dt>
+                            <dd><Sparkles aria-hidden='true'/>+{result.xp}</dd>
+                        </div>
+                    )}
                 </dl>
 
-                {!onExit && <p className={styles.hint}>Pode refazer quando quiser: vale a sua melhor tentativa.</p>}
+                {!onExit && (
+                    <p className={styles.hint}>
+                        {practice
+                            ? 'Na prática você não ganha XP, mas cada acerto tira o item da revisão.'
+                            : 'Pode refazer quando quiser: vale a sua melhor tentativa.'}
+                    </p>
+                )}
 
                 <div className={styles.actions}>
                     {onExit ? (
                         <Button variant='brand' icon={Pencil} fullWidth onClick={onExit}>Voltar ao editor</Button>
+                    ) : practice ? (
+                        <Button href={backHref ?? '/practice'} variant='brand' icon={Dumbbell} fullWidth>
+                            Voltar à prática
+                        </Button>
                     ) : (
                         <Button href={backHref ?? '/trail'} variant='brand' icon={Route} fullWidth>Voltar à trilha</Button>
                     )}
-                    <Button icon={RotateCcw} fullWidth onClick={handleRestart}>Refazer</Button>
+                    <Button icon={RotateCcw} fullWidth onClick={handleRestart}>
+                        {practice ? 'Praticar de novo' : 'Refazer'}
+                    </Button>
                 </div>
             </section>
         );

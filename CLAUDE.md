@@ -50,17 +50,17 @@ Web app mobile first de aprendizado gamificado para o projeto de extensão Menin
 - Dados mock seguem os tipos de `src/types/database.ts`
 - No cliente, usar `getSupabase()` (retorna `null` no modo demonstração)
 - Nunca expor a service role key no frontend
-- Listagem de mentoradas (nome, foto, trilha, mentora, XP, ofensiva) é aberta a todas as mentoras. Presenças, reflexões, certificados e andamento são só da mentora responsável, garantido por RLS (`is_mentor_of`); consultas desses dados devem filtrar por `enrollments.mentor_id = auth.uid()`
+- Listagem de mentoradas (nome, foto, trilha, mentora, XP, ofensiva) é aberta a todas as mentoras. Presenças, reflexões, certificados e andamento são só da mentora responsável por aquela trilha, garantido por RLS (`is_mentor_of_edition` / `is_mentor_of_activity`); consultas desses dados devem filtrar por `enrollments.mentor_id = auth.uid()`
 - Atividades têm `kind`: `remota` (minigame; caminho principal da trilha, ordenado por `position`) ou `presencial` (evento com data; fica ao lado de uma remota via `parent_id` e não bloqueia a trilha). Presença só entra pela RPC `check_in` (QR Code). O código de `checkin_codes` é criado por trigger junto com a presencial e só vale do `starts_at` ao `ends_at` (sem fim: até a meia-noite do dia); `renew_checkin` troca o código. A mentorada lê o QR pelo `QrScanner` na página do encontro ou pela câmera nativa (`/checkin/[code]`); mensagens de erro em `utils/checkin.ts`; a mentorada nunca lê `activity_item_solutions`: a correção é a RPC `check_answer`
 - Reflexões (`reflections`): `activity_id` preenchido = encontro presencial (texto opcional), nulo = trilha (texto obrigatório). Uma por encontro e uma por trilha; escrita só por `save_event_reflection` e `save_trail_reflection`
 - Certificados (`certificates`): pedidos por `request_certificate` (trilha concluída + reflexão da trilha + mentora), assinados por `sign_certificate` (só a mentora responsável atual; encerra a matrícula com `completed`) e lidos publicamente só por `get_certificate`
-- XP não é guardado: é a soma da view `xp_entries` (presenças nas presenciais + melhor tentativa de cada remota). Existe o XP da trilha (edição da matrícula ativa) e o total (todas as trilhas); deixar claro qual está na tela. A mentora lê o XP de todas pela RPC `list_mentee_xp`, não por `attendance`
+- XP não é guardado: é a soma da view `xp_entries` (presenças nas presenciais + melhor tentativa de cada remota). Existe o XP da trilha (edição da matrícula ativa) e o total (todas as trilhas); deixar claro qual está na tela. A mentora lê o XP de todas pela RPC `list_mentee_xp`, não por `attendance`; o XP total do painel também vem dela, porque `xp_entries` segue a RLS e só mostra as trilhas da própria mentora
 
 ## Banco (Supabase)
 
 - Toda mudança de schema é uma migration nova em `supabase/migrations/` (`YYYYMMDDHHMMSS_nome.sql`). Nunca editar migration já aplicada
 - Autorização via RLS. RPCs `security definer` com `set search_path = ''` e `grant execute` explícito
-- Leituras de dados detalhados da mentorada usam `is_mentor_of(mentee_id)`, não `get_my_role() = 'mentor'` (que libera para qualquer mentora). Só use o papel quando o dado for de listagem
+- Leituras de dados detalhados da mentorada usam `is_mentor_of_edition(mentee_id, edition_id)` ou `is_mentor_of_activity(mentee_id, activity_id)`, não `get_my_role() = 'mentor'` (que libera para qualquer mentora). A mentora só lê as edições em que é a mentora da matrícula (`active` ou `completed`; `dropped` não dá acesso). Só use o papel quando o dado for de listagem. `is_mentor_of` ignora a edição e foi substituída: não usar
 - Matrículas (`enrollments`) não têm policy de update: só mudam por RPC (`join_edition`, `adopt_mentee`, `release_mentee`, `choose_mentor`, `sign_certificate`). Nova mudança de matrícula = nova RPC. Só uma matrícula `active` por mentorada (índice `enrollments_one_active_per_mentee`); a próxima trilha só depois de `sign_certificate`
 - Depois de mudar o schema: `npx supabase db push` e regenerar `src/types/database.ts`
 - A migration de seed cria contas com senha conhecida: `db push` só em projetos de teste

@@ -161,7 +161,7 @@ Código de acesso da edição de teste (`Dandelion`): `MD2026`
 | Nome, usuário, foto, trilha, mentora, XP e ofensiva | Sim | Sim |
 | Presenças, reflexões, certificados e andamento | Não | Sim |
 
-- A "mentora responsável" é a que adotou a mentorada (`enrollments.mentor_id`). Isso é garantido por Row Level Security, não só pelas telas.
+- A "mentora responsável" é a da matrícula (`enrollments.mentor_id`), e o acesso vale só para a trilha em que ela é a mentora, em andamento ou concluída: quem acompanhou uma trilha anterior não vê a seguinte. Isso é garantido por Row Level Security, não só pelas telas.
 - O XP de todas as mentoradas vem da função `list_mentee_xp`, que devolve só o total por trilha, sem expor as presenças.
 - Matrículas só mudam por funções do banco: entrar na trilha, adotar, cancelar adoção, escolher mentora e assinar o certificado.
 - Um certificado assinado pode ser aberto por qualquer pessoa que tenha o código, sem login. A página mostra o nome completo da mentorada, a trilha, as datas e a mentora, e não aparece em buscadores. Contas desativadas deixam de aparecer.
